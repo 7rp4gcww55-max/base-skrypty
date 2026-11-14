@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY – hurtownia → Wysyłam z Allegro, Allegro, katalogi, importy, waga
-// @version      1.34
+// @version      1.35
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -801,7 +801,7 @@
     const zle = [];
     for (const sk of S) {
       await pokaz(sk); zle.push(...sekcjaWStronie(sk, true).zle.map(x => sk.nazwa + ': ' + x));
-      if (sk.tab === ST_TAB) { const p0 = document.getElementById(ST_TAB), v = wartoscStanu(p0); if (!zeroOk(v)) zle.push('Stany: zakończ ofertę przy stanie=„' + v + '”' + (v === '(brak pola)' ? ' (pola w zakładce: ' + idyPol(p0) + ')' : '')); }
+      if (sk.tab === ST_TAB) { const p0 = document.getElementById(ST_TAB), el0 = poleStanu(p0), v = wartoscPola(el0); if (!zeroOk(v)) zle.push('Stany: zakończ ofertę przy stanie=„' + v + '”' + (el0 ? ' [pole ' + (el0.id || el0.name || '?') + ']' : '') + ' (pola w zakładce: ' + idyPol(p0) + ')'); }
     }
     await zamknijModal();
     if (zle.length) return s.proby.allegro < 2 ? 'ponów' : 'po zapisie nie zgadza się: ' + zle.join('; ');
@@ -1365,15 +1365,29 @@
   const ST_POMIN = ['end_limit_day', 'max_quantity'];
   const ST_ETYKIETA = /zako[nń]cz.{0,60}(ofert|aukcj).{0,60}(stan|ilo[śs])|(stan|ilo[śs])[^.]{0,60}zako[nń]cz.{0,30}(ofert|aukcj)/i;
   const zeroOk = v => { const t = String(v == null ? '' : v).trim(); if (t === '') return false; const n = parseFloat(t.replace(/\s/g, '').replace(',', '.')); return !isNaN(n) && Math.abs(n) < 0.0001; };
-  const etykietaPola = el => { let n = el.parentElement, t = ''; for (let i = 0; i < 5 && n; i++) { t = String(n.innerText || n.textContent || '').replace(/\s+/g, ' '); if (t.length > 25) break; n = n.parentElement; } return t; };
+  const ST_SCISLE = /przy stanie/i;
+  // etykieta pola: najpierw jego własny wiersz formularza, dopiero potem wspinaczka po rodzicach
+  const etykietaPola = el => {
+    const box = el.closest('.form-group, .form-row, .field, tr, .row');
+    const bt = box ? String(box.innerText || box.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    if (bt.length > 8 && bt.length < 600) return bt;
+    let n = el.parentElement, t = '';
+    for (let i = 0; i < 5 && n; i++) { t = String(n.innerText || n.textContent || '').replace(/\s+/g, ' '); if (t.length > 25) break; n = n.parentElement; }
+    return t;
+  };
   function poleStanu(pane) {
     if (!pane) return null;
-    for (const id of ST_ID) { const e = pane.querySelector('[id="' + id + '"]'); if (e && widoczny(e)) return e; }
-    for (const id of ST_ID) { const e = pane.querySelector('[id="' + id + '"]'); if (e) return e; }        // bywa chwilowo „niewidoczne” (animacja zakładki)
-    for (const tylkoWidoczne of [true, false]) {                                                            // po etykiecie – też listy rozwijane
-      const kand = [...pane.querySelectorAll('input[type=text], input[type=number], input[type=tel], input:not([type]), select')]
-        .filter(e => (!tylkoWidoczne || widoczny(e)) && !ST_POMIN.includes(e.id));
-      for (const el of kand) if (ST_ETYKIETA.test(etykietaPola(el))) return el;
+    for (const id of ST_ID) { const e = pane.querySelector('[id="' + id + '"]'); if (e && e.tagName !== 'SELECT' && widoczny(e)) return e; }
+    for (const id of ST_ID) { const e = pane.querySelector('[id="' + id + '"]'); if (e && e.tagName !== 'SELECT') return e; }   // bywa chwilowo „niewidoczne” (animacja zakładki)
+    // po etykiecie – NIGDY lista rozwijana: „zakończ ofertę przy stanie” to pole liczbowe (inaczej łapało np. „Wszystkie konta”)
+    for (const tylkoWidoczne of [true, false]) {
+      const kand = [...pane.querySelectorAll('input[type=text], input[type=number], input[type=tel], input:not([type])')]
+        .filter(e => (!tylkoWidoczne || widoczny(e)) && !ST_POMIN.includes(e.id) && e.type !== 'hidden' && e.type !== 'checkbox' && e.type !== 'radio')
+        .map(e => ({ e, L: etykietaPola(e) }));
+      for (const pasuje of [x => ST_SCISLE.test(x.L) && ST_ETYKIETA.test(x.L), x => ST_ETYKIETA.test(x.L)]) {
+        const t = kand.filter(pasuje).sort((a, b) => a.L.length - b.L.length);   // najkrótsza etykieta = najbliższy wiersz, nie pół zakładki
+        if (t.length) return t[0].e;
+      }
     }
     return null;
   }
