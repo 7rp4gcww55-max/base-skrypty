@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.00
+// @version      1.01
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -92,14 +92,17 @@
   const telefon = t => { const c = String(t || '').replace(/\D/g, ''); return c ? '+48' + c.slice(-9) : ''; };
   // ---------- MARKA (firma) + wzór nazwy katalogu / integracji ----------
   const L_MARKA = 'sndMarka', L_WZOR = 'sndWzor';
-  const MARKA_DOM = 'SONDERA', WZOR_DOM = '{HURT} PRZE-{NR} {MARKA}';
+  const MARKA_DOM = 'SONDERA', WZOR_DOM = '{HURT} PRZE-{NR} {SKLEP} {MARKA}';
   const marka = () => (localStorage.getItem(L_MARKA) || MARKA_DOM).trim() || MARKA_DOM;
   const wzorNazwy = () => (localStorage.getItem(L_WZOR) || WZOR_DOM).trim() || WZOR_DOM;
   const reMarka = () => marka().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // dopóki sklep nie ma własnej nazwy (etykieta MARKA-nr), w nazwie nie ma {SKLEP} – zostaje HURT PRZE-nr MARKA
+  const bezNazwySklepu = s => !s || !s.sklep || new RegExp('^' + reMarka() + '[-\\s]*\\d+$', 'i').test(String(s.sklep).trim());
+  const sklepTekst = s => bezNazwySklepu(s) ? '' : String(s.sklep).trim();
   const nazwaDomyslna = (h, s) => wzorNazwy()
     .replace(/\{HURT(?:OWNIA)?\}/gi, String(h).toUpperCase())
     .replace(/\{NR\}/gi, s && s.nr != null ? s.nr : '')
-    .replace(/\{SKLEP\}/gi, (s && s.sklep) || '')
+    .replace(/\{SKLEP\}/gi, sklepTekst(s))
     .replace(/\{MARKA\}/gi, marka())
     .replace(/\s+/g, ' ').trim();
   const reNazwaInt = () => new RegExp('(\\S.*?)\\s+(?:' + reMarka() + '\\s+)?PRZE-?\\s*(\\d+)\\s*(\\S*)', 'i');
@@ -1033,7 +1036,8 @@
     if (jest) { s.katId = jest.id; return 'ok'; }
     // ten sam sklep tej hurtowni pod innym nr PRZE → bierz istniejący, nie dubluj
     // ten sam sklep tej hurtowni pod innym nr PRZE – tylko gdy nazwa zawiera {SKLEP} (inaczej nie ma po czym poznać)
-    const podobny = /\{SKLEP\}/i.test(wzorNazwy()) ? wierszeKat().find(w => [...w.tr.cells].some(td => { const t = norm(td.innerText); return t.startsWith(norm(z.hurtownia)) && nn(t).includes('prze') && nn(t).endsWith(nn(s.sklep)); })) : null;
+    const reNr = new RegExp('prze-?\\s*' + s.nr + '(?!\\d)', 'i');
+    const podobny = wierszeKat().find(w => [...w.tr.cells].some(td => { const t = norm(td.innerText); return t.startsWith(norm(z.hurtownia)) && reNr.test(t) && nn(t).includes(nn(marka())); }));
     if (podobny) { s.katId = podobny.id; log('   katalog pod innym nr: „' + [...podobny.tr.cells].map(td => td.innerText.trim()).find(t => nn(t).endsWith(nn(s.sklep))) + '” – biorę go'); return 'ok'; }
     if (z.tylkoZnajdzKatalog) log('   nie ma katalogu „' + nazwa + '” – zakładam');
     if (s.proby.katalog > 1) return 'po zapisie nie widzę katalogu „' + nazwa + '”';
