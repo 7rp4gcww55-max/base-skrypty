@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.01
+// @version      1.02
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -438,8 +438,9 @@
     let grupy = [];
     const rysuj = () => {
       o.querySelector('#pa-tab').innerHTML = grupy.map((g, gi) => `<div style="margin-top:10px"><b>${esc(g.hurt)}</b> <span style="opacity:.6">(${g.wiersze.length})</span>
-        <table style="width:100%;border-collapse:collapse"><tr style="opacity:.7;text-align:left"><th>Nr</th><th>Nazwa katalogu / integracji</th><th>Zdjęcie</th><th>Mnożnik</th><th>Czas wysyłki</th></tr>
+        <table style="width:100%;border-collapse:collapse"><tr style="opacity:.7;text-align:left"><th>Nr</th><th>Sklep</th><th>Nazwa katalogu / integracji</th><th>Zdjęcie</th><th>Mnożnik</th><th>Czas wysyłki</th></tr>
         ${g.wiersze.map((w, i) => `<tr><td><input data-g="${gi}" data-i="${i}" data-p="nr" value="${w.nr}" style="${pole};width:55px"></td>
+          <td><input data-g="${gi}" data-i="${i}" data-p="sklepNazwa" value="${bezNazwySklepu(w) ? '' : esc(w.sklep)}" placeholder="${esc(marka())}" title="puste = w nazwie zostaje samo ${esc(marka())}; wpisz nazwę sklepu, jak ją ustalisz" style="${pole};width:135px"></td>
           <td><input data-g="${gi}" data-i="${i}" data-p="nazwa" value="${esc(nazwaWza(g.hurt, w))}" title="pełna nazwa – możesz zmienić" style="${pole};width:100%;min-width:300px${w.nazwa ? ';border-color:#ce93d8' : ''}"></td>
           <td>${selZdjecie(w.zdjecie, (H[g.hurt] || {}).maxZdjecie, 'data-g="' + gi + '" data-i="' + i + '" data-p="zdjecie"')}</td>
           <td><input data-g="${gi}" data-i="${i}" data-p="mnoznik" value="${w.mnoznik}" style="${pole};width:70px"></td>
@@ -447,8 +448,9 @@
       o.querySelectorAll('#pa-tab [data-g]').forEach(e => e.onchange = () => {
         const g = grupy[+e.dataset.g], w = g.wiersze[+e.dataset.i], p = e.dataset.p;
         if (p === 'nazwa') { const v = e.value.trim(); if (!v || v === nazwaDomyslna(g.hurt, w)) delete w.nazwa; else w.nazwa = v; return rysuj(); }
+        if (p === 'sklepNazwa') { const v = e.value.trim(); w.sklep = v || (marka() + '-' + w.nr); return rysuj(); }
         w[p] = p === 'mnoznik' ? e.value.replace(',', '.') : p === 'czas' ? e.value : p === 'zdjecie' ? zN(e.value) : +e.value;
-        if (p === 'nr') w.sklep = marka() + '-' + w.nr;
+        if (p === 'nr' && bezNazwySklepu(w)) w.sklep = marka() + '-' + w.nr;
         rysuj();
       });
       const bl = [];
