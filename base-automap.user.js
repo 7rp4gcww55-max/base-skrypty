@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.12.03-1
+// @version      2026.12.03-2
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -68,6 +68,14 @@
   // 'akcja' – akcja masowa z dolnego paska | 'mapuj' – łańcuch + Zastosuj do wszystkich
   // 'wybor' – wartość z listy + Kopiuj do wszystkich | 'wyczysc' – wyczyść + Kopiuj + mapuj
   // 'idprod' – usuń -1 z ID produktyzacji + Kopiuj do wszystkich
+  // Szablon oferty – ta sama rzecz na różnych kontach ma różną nazwę (na PRIMKS zapisany inaczej niż u nas).
+  // Podajemy kilka nazw po „|” – bot bierze pierwszą, która jest na liście szablonów tego konta.
+  const SZABLON_OFERTY = 'UNIWERSALNY-PO-PRZEROBIENIU-TYT|UNIWERSALNY-PO-PRZE-TYT';
+  // szablon dla PRZERÓBEK (oferty z nowym EAN) – gotowy do dodania w ⚙️ Kroki jednym kliknięciem
+  const SZABLON_NOWY_EAN = 'OFERTY NOWY EAN';
+  const SC_SZABLON = 'siteItems.pl.marketplaceParams.theme.value';
+  const ZR_SZABLON = 'sites.pl.marketplaceParams.theme.options';
+
   // ===== PROCES 1: PRZERÓBKI (nowe EAN, mapowania na SKU) =====
   const KROKI_PRZEROBKI = [
     { typ: 'akcja', nazwa: 'Usuń niedopasowane', wartosc: 'remove_mismatched' },
@@ -81,19 +89,12 @@
     // --- od tego miejsca bez odświeżania strony ---
     { typ: 'wybor', nazwa: 'Stan', wartosc: 'Nowy' },
     { typ: 'wybor', nazwa: 'Wyrób medyczny', wartosc: 'nie' },
+    { typ: 'wybor', nazwa: 'Szablon oferty', wartosc: SZABLON_NOWY_EAN, sciezka: SC_SZABLON, zrodlo: ZR_SZABLON },
     { typ: 'wyczysc', nazwa: 'Zawartość kompletu', regula: 5 },
     { typ: 'wyczysc', nazwa: 'Skład materiałowy', regula: 5 },
     { typ: 'akcja', nazwa: 'Nowy produkt w katalogu', wartosc: 'change_productization_create_new' },
     { typ: 'idprod', nazwa: 'ID produktyzacji' }
   ];
-
-  // Szablon oferty – ta sama rzecz na różnych kontach ma różną nazwę (na PRIMKS zapisany inaczej niż u nas).
-  // Podajemy kilka nazw po „|” – bot bierze pierwszą, która jest na liście szablonów tego konta.
-  const SZABLON_OFERTY = 'UNIWERSALNY-PO-PRZEROBIENIU-TYT|UNIWERSALNY-PO-PRZE-TYT';
-  // szablon dla PRZERÓBEK (oferty z nowym EAN) – gotowy do dodania w ⚙️ Kroki jednym kliknięciem
-  const SZABLON_NOWY_EAN = 'OFERTY NOWY EAN';
-  const SC_SZABLON = 'siteItems.pl.marketplaceParams.theme.value';
-  const ZR_SZABLON = 'sites.pl.marketplaceParams.theme.options';
 
   // ===== PROCES 2: FINALNE (wystawianie dobrych produktów) =====
   const KROKI_FINALNE = [
@@ -195,6 +196,22 @@
           }
         }
       }
+    }
+    // jednorazowo: w PRZERÓBKACH szablon „OFERTY NOWY EAN” (w FINALNYCH zostaje UNIWERSALNY)
+    if (!localStorage.getItem('autoMigrSzablonPrzerobki1')) {
+      for (const prof of Object.values(p)) {
+        const l = prof && prof.przerobki;
+        if (!Array.isArray(l)) continue;
+        const jest = l.find(k => k && k.nazwa === 'Szablon oferty');
+        if (jest) { jest.typ = 'wybor'; jest.wartosc = SZABLON_NOWY_EAN; jest.sciezka = SC_SZABLON; jest.zrodlo = ZR_SZABLON; }
+        else {
+          const i = l.findIndex(k => k && ((k.typ === 'akcja' && k.wartosc === 'change_productization_create_new') || k.typ === 'idprod'));
+          const nowy = { typ: 'wybor', nazwa: 'Szablon oferty', wartosc: SZABLON_NOWY_EAN, sciezka: SC_SZABLON, zrodlo: ZR_SZABLON, wl: true };
+          if (i >= 0) l.splice(i, 0, nowy); else l.push(nowy);
+        }
+        zmieniono = true;
+      }
+      try { localStorage.setItem('autoMigrSzablonPrzerobki1', '1'); } catch {}
     }
     if (zmieniono) { try { localStorage.setItem(L_PROFILE, JSON.stringify(p)); } catch {} }
     return p;
@@ -548,7 +565,7 @@
     panelUI.append(bStart, bPauza, bReset);
   }
   if (NA_KATALOGU) {
-    bPaczka = btn('▶ Weź paczkę', '#2e7d32', () => { odblokujDzwiek(); wezPaczke(); }, 'Ustaw filtry, zaznacz niewysłane i utwórz wystawianie');
+    bPaczka = btn('▶ Weź paczkę', '#2e7d32', () => { odblokujDzwiek(); wezPaczke({ recznie: true }); }, 'Ustaw filtry, zaznacz niewysłane i utwórz wystawianie');
     const bStopKat = btn('⏹ Stop', '#c62828', () => {
       przerwanoKatalog = true;
       lsDel(L_ETAP);                                   // nie wracaj automatycznie do brania paczki
@@ -3929,8 +3946,49 @@
     };
   }
 
-  async function wezPaczke() {
+  // ===== JEDNA PACZKA NARAZ W CAŁEJ PRZEGLĄDARCE =====
+  // Bywa, że po „Wykonaj” Base otworzy wystawianie w NOWEJ karcie, a starej karty katalogu przeglądarka
+  // nie pozwoli zamknąć. Wtedy są dwie karty katalogu i obie biorą paczki – wystawianie rusza drugi raz,
+  // zanim pierwsze się skończy. Teraz druga karta czeka, aż paczka w toku się zakończy.
+  const L_CLAIM = 'autoPaczkaClaim';
+  const WAZNOSC_PACZKI_MS = 2 * 3600000;        // starsza „paczka w toku” nie blokuje (np. zamknięta karta)
+  const MOJA_KARTA = Math.random().toString(36).slice(2);
+  function paczkaWToku() {
+    let o = null;
+    try { o = JSON.parse(lsGet(L_OCZEKUJACA) || 'null'); } catch {}
+    if (!o || !o.t) return null;
+    return (Date.now() - (o.wystawiono || o.t) > WAZNOSC_PACZKI_MS) ? null : o;
+  }
+  const odswiezClaim = () => lsSet(L_CLAIM, JSON.stringify({ id: MOJA_KARTA, t: Date.now() }));
+  async function zajmijBranie() {               // true = ta karta bierze paczkę, inne odpuszczają
+    let c = null;
+    try { c = JSON.parse(lsGet(L_CLAIM) || 'null'); } catch {}
+    if (c && c.id !== MOJA_KARTA && Date.now() - (c.t || 0) < 60000) return false;
+    odswiezClaim();
+    await czekaj(300 + Math.random() * 600);    // druga karta nadpisze – wygrywa jedna
+    try { c = JSON.parse(lsGet(L_CLAIM) || 'null'); } catch { c = null; }
+    return !!c && c.id === MOJA_KARTA;
+  }
+
+  async function wezPaczke(ust) {
+    ust = ust || {};
     przerwanoKatalog = false;
+    if (!wezPaczke.__poprawka && !wezPaczke.__olej) {
+      let w = paczkaWToku();
+      if (w && ust.recznie) {
+        if (!confirm('Poprzednia paczka (' + (w.konto || '') + ') jeszcze się wystawia.\nWziąć nową mimo to? (może zrobić duplikaty)')) return;
+      } else if (w) {
+        // czekaj, aż tamta paczka się skończy – zamiast wystawiać drugą równolegle
+        for (let i = 0; i < 720 && w; i++) {    // max 2 h
+          status('inna karta wystawia paczkę' + (w.konto ? ' (' + w.konto + ')' : '') + ' – czekam');
+          await czekaj(10000);
+          if (przerwanoKatalog || !cyklWlaczony()) return;
+          w = paczkaWToku();
+        }
+        if (w) return;
+      }
+      if (!await zajmijBranie()) { status('paczkę bierze druga karta – stoję'); return; }
+    }
     if (!lsGet(L_SESJA)) {                              // początek sesji (do podsumowania na końcu)
       const r = lsJson(L_RAPORT);
       lsSet(L_SESJA, JSON.stringify({ start: Date.now(), odNr: r.length ? (r[r.length - 1].nr || r.length) : 0, proces: PROCES.nazwa }));
@@ -4061,6 +4119,7 @@
     const PACZKA = paczka();
     for (let strona = 0; strona < 50 && wybrane.length < PACZKA; strona++) {
       if (stop()) return;
+      odswiezClaim();
       const s = bezOferty ? spisBezOferty(katId) : spis();   // „bez oferty” – spis nie blokuje, ale każdy produkt tylko raz na katalog
       const ids = wierszeProduktow().map(idZWiersza).filter(id => !s.has(id) && !wybrane.includes(id));
       wybrane.push(...ids.slice(0, PACZKA - wybrane.length));
