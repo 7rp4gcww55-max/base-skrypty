@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.10.31-1
+// @version      2026.12.03-1
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -90,13 +90,16 @@
   // Szablon oferty – ta sama rzecz na różnych kontach ma różną nazwę (na PRIMKS zapisany inaczej niż u nas).
   // Podajemy kilka nazw po „|” – bot bierze pierwszą, która jest na liście szablonów tego konta.
   const SZABLON_OFERTY = 'UNIWERSALNY-PO-PRZEROBIENIU-TYT|UNIWERSALNY-PO-PRZE-TYT';
+  // szablon dla PRZERÓBEK (oferty z nowym EAN) – gotowy do dodania w ⚙️ Kroki jednym kliknięciem
+  const SZABLON_NOWY_EAN = 'OFERTY NOWY EAN';
+  const SC_SZABLON = 'siteItems.pl.marketplaceParams.theme.value';
+  const ZR_SZABLON = 'sites.pl.marketplaceParams.theme.options';
 
   // ===== PROCES 2: FINALNE (wystawianie dobrych produktów) =====
   const KROKI_FINALNE = [
     { typ: 'akcja', nazwa: 'Usuń niedopasowane', wartosc: 'remove_mismatched' },
     { typ: 'cennik', nazwa: 'Cennik wysyłki' },     // DUZE / KURIER / PACZKOMATY – zależnie od grupy tagów paczki
-    { typ: 'wybor', nazwa: 'Szablon oferty', wartosc: SZABLON_OFERTY,
-      sciezka: 'siteItems.pl.marketplaceParams.theme.value', zrodlo: 'sites.pl.marketplaceParams.theme.options' },
+    { typ: 'wybor', nazwa: 'Szablon oferty', wartosc: SZABLON_OFERTY, sciezka: SC_SZABLON, zrodlo: ZR_SZABLON },
     { typ: 'wybor', nazwa: 'Wyrób medyczny', wartosc: 'nie' },
     { typ: 'wybor', nazwa: 'Stan', wartosc: 'Nowy' }
   ];
@@ -186,6 +189,10 @@
               && /^UNIWERSALNY-PO-PRZE/i.test(k.wartosc) && k.wartosc.indexOf('|') === -1) {
             k.wartosc = SZABLON_OFERTY; zmieniono = true;
           }
+          // krok szablonu dodany ręcznie (bez ścieżki) – dopisz, żeby szedł przez dane Base, a nie przez klikanie
+          if (k && k.nazwa === 'Szablon oferty' && k.typ === 'wybor' && !k.sciezka) {
+            k.sciezka = SC_SZABLON; k.zrodlo = ZR_SZABLON; zmieniono = true;
+          }
         }
       }
     }
@@ -249,6 +256,15 @@
   const dodajDoSpisuBezOferty = (kat, ids) => { const s = spisBezOferty(kat); ids.forEach(i => s.add(String(i))); lsSet(kluczBezOferty(kat), JSON.stringify([...s].slice(-80000))); };
   const wyczyscSpisyBezOferty = () => { try { Object.keys(localStorage).filter(k => k.startsWith('autoSpisBezOferty_')).forEach(k => localStorage.removeItem(k)); localStorage.removeItem('autoOstatniaPaczka'); } catch {} };
   const cyklWlaczony = () => lsGet(L_CYKL) === '1';
+  // FILTRY WYKLUCZAJĄCE (oba procesy) – te same, które ustawiasz ręcznie przy pobieraniu katalogu:
+  //   Błędy · różne · Błąd synchronizacji stanu   oraz   Tagi · różne od · BLOKADA
+  // Włącznik: 🚫 w ⚙️ Kroki. Kody pola/operatora skrypt szuka na stronie; jak Base ma inne – zapamiętasz je przyciskiem 🎯 w panelu.
+  const L_WYKL = 'autoWykluczenia';        // '1' = wykluczenia włączone
+  const L_WYKL_TAG = 'autoWykluczTag';     // nazwa tagu do wykluczenia (domyślnie BLOKADA)
+  const L_WYKL_KODY = 'autoWykluczKody2';   // {poleBledne, opBledne, valBledne, opTag, poleTag} – zapamiętane z ekranu
+  const wykluczenia = () => lsGet(L_WYKL) === '1';
+  const tagWykl = () => String(lsGet(L_WYKL_TAG, 'BLOKADA') || 'BLOKADA').trim();
+  const wyklKody = () => { try { return JSON.parse(lsGet(L_WYKL_KODY, '{}')) || {}; } catch { return {}; } };
   if (lsGet(L_AUTO) === null) lsSet(L_AUTO, '0');   // start w trybie RĘCZNYM
 
   // paczka + pomiary czasu
@@ -604,7 +620,7 @@
     location.reload();
   }, 'Który proces: PRZERÓBKI czy FINALNE (każdy ma swoje kroki i swój spis wysłanych)');
   bTel = btn('📱', '#455a64', () => pokazTelefon(), 'Powiadomienia i sterowanie z telefonu');
-  const bKroki = btn('⚙️ Kroki' + (procesKlucz() === 'przerobki' && lsGet('autoBezOferty') === '1' ? ' · 🔁 bez oferty' : '') + (lsGet('autoTylkoZEan') === '1' ? ' · 🏷 z EAN' : '') + (lsGet('autoIgnorujBledy') === '1' ? ' · 🙈 mimo błędów' : ''), '#5d4037', () => pokazKroki(), 'Wybierz, które parametry ma robić (profile: ERO, PRZEMYSŁOWA…)');
+  const bKroki = btn('⚙️ Kroki' + (procesKlucz() === 'przerobki' && lsGet('autoBezOferty') === '1' ? ' · 🔁 bez oferty' : '') + (lsGet('autoTylkoZEan') === '1' ? ' · 🏷 z EAN' : '') + (wykluczenia() ? ' · 🚫 bez błędnych' : '') + (lsGet('autoIgnorujBledy') === '1' ? ' · 🙈 mimo błędów' : ''), '#5d4037', () => pokazKroki(), 'Wybierz, które parametry ma robić (profile: ERO, PRZEMYSŁOWA…)');
   const bLive = btn('📺', '#0277bd', pokazLive, 'Podgląd na żywo: co skrypt robi teraz, kroki, czasy i log (ze wszystkich kart)');
   const bKolejka = btn('🗂', '#00695c', () => pokazKolejke(), 'Kolejka katalogów: bot sam przechodzi z katalogu na katalog');
   panelUI.append(bProces, bKroki, bTryb, bRozmiar, bSpis, bRaport, bStaty, bLive, bTel, bKolejka);
@@ -647,7 +663,8 @@
     { nazwa: 'Waga produktu z opakowaniem jednostkowym', typ: 'mapuj', regula: null },
     { nazwa: 'Stan', typ: 'wybor', wartosc: 'Nowy' },
     { nazwa: 'Wyrób medyczny', typ: 'wybor', wartosc: 'nie' },
-    { nazwa: 'Szablon oferty', typ: 'wybor', wartosc: SZABLON_OFERTY, sciezka: 'siteItems.pl.marketplaceParams.theme.value', zrodlo: 'sites.pl.marketplaceParams.theme.options' },
+    { nazwa: 'Szablon oferty', etykieta: 'Szablon oferty: UNIWERSALNY', typ: 'wybor', wartosc: SZABLON_OFERTY, sciezka: SC_SZABLON, zrodlo: ZR_SZABLON },
+    { nazwa: 'Szablon oferty', etykieta: 'Szablon oferty: ' + SZABLON_NOWY_EAN, typ: 'wybor', wartosc: SZABLON_NOWY_EAN, sciezka: SC_SZABLON, zrodlo: ZR_SZABLON },
     { nazwa: 'Usuń niedopasowane', typ: 'akcja', wartosc: 'remove_mismatched' },
     { nazwa: 'Nowy produkt w katalogu', typ: 'akcja', wartosc: 'change_productization_create_new' },
     { nazwa: 'ID produktyzacji', typ: 'idprod' }
@@ -682,6 +699,9 @@
           <span><b>PRZERÓBKI: Marketplace (oferta) NIE zawiera dowolnego konta</b> – bierze tylko produkty bez oferty, także te ze spisu (np. paczka, która się nie wystawiła). Każdy produkt najwyżej raz na katalog – błędne i niedopasowane nie wracają w kółko. Po naprawie odznacz.</span></label>
         <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:8px"><input type="checkbox" id="kr-zean" ${lsGet('autoTylkoZEan') === '1' ? 'checked' : ''} style="margin-top:3px">
           <span><b>Tylko produkty z EAN</b> (obie: przeróbki i finalne) – filtr zaawansowany: EAN · wartość nie pusta. Dla hurtowni, gdzie nie wszystkie produkty mają EAN.</span></label>
+        <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:8px"><input type="checkbox" id="kr-wykl" ${wykluczenia() ? 'checked' : ''} style="margin-top:3px">
+          <span><b>🚫 Pomiń błąd synchronizacji i zablokowane</b> (obie: przeróbki i finalne) – te same filtry, co przy pobieraniu katalogu: <i>Błędy · różne · Błąd synchronizacji stanu</i> + <i>Tagi · różne od ${tagWykl()}</i>. Tagu nie ma w tym katalogu → filtr pomijany. Base nie przyjmie operatora → paczka leci bez wykluczeń i dostajesz info (bez STOP).</span></label>
+        <div style="margin:4px 0 0 25px;font-size:12.5px">Tag do wykluczenia: <input id="kr-wykl-tag" value="${tagWykl().replace(/"/g, '')}" style="width:120px;background:#0f1720;color:#fff;border:1px solid #37474f;border-radius:5px;padding:1px 4px"> <button id="kr-wykl-zapomnij" style="background:#6d4c41;color:#fff;border:0;border-radius:5px;padding:3px 8px;font:12px sans-serif;cursor:pointer">zapomnij kody pola/operatora</button></div>
         <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:8px"><input type="checkbox" id="kr-ignorbledy" ${lsGet('autoIgnorujBledy') === '1' ? 'checked' : ''} style="margin-top:3px">
           <span><b>🙈 Lecę mimo błędów</b> – nie zatrzymuj cyklu, choćby całe paczki były błędne (dokańczanie sklepu). Błędne lądują w spisie 📋, żeby nie wracały. Limit ofert na konto i blokada pętli dalej działają.</span></label>
         <div style="margin-top:10px;border-top:1px solid #37474f;padding-top:8px"><b>📊 Limit poprawnych ofert na konto</b> (${PROCES.nazwa}): <input id="kr-limit" type="number" min="1000" step="500" value="${limitDobrych()}" style="width:80px;background:#0f1720;color:#fff;border:1px solid #37474f;border-radius:5px;padding:2px 5px"> – po tylu bot staje i daje znać.
@@ -724,11 +744,20 @@
         <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #333;${k.wl === false ? 'opacity:.45' : ''}">
           <input type="checkbox" data-i="${i}" class="kr-wl" ${k.wl !== false ? 'checked' : ''} style="width:16px;height:16px">
           <div style="flex:1"><b>${k.nazwa}</b><div style="font-size:12px;opacity:.7">${opisKroku(k)}</div></div>
+          ${k.typ === 'wybor' ? `<button data-i="${i}" class="kr-edyt" title="Zmień wartość (np. szablon oferty)" style="${przycisk('#00695c')};padding:4px 8px">✏️</button>` : ''}
           <button data-i="${i}" class="kr-gora" title="Wyżej" style="${przycisk('#37474f')};padding:4px 8px">↑</button>
           <button data-i="${i}" class="kr-dol" title="Niżej" style="${przycisk('#37474f')};padding:4px 8px">↓</button>
           <button data-i="${i}" class="kr-usun" title="Usuń krok" style="${przycisk('#8e2424')};padding:4px 8px">✕</button>
         </div>`).join('') : '<div style="opacity:.7;padding:8px">Brak kroków.</div>';
       o.querySelectorAll('.kr-wl').forEach(c => c.onchange = () => { lista[+c.dataset.i].wl = c.checked; rysujListe(); });
+      o.querySelectorAll('.kr-edyt').forEach(b => b.onclick = () => {
+        const k = lista[+b.dataset.i];
+        const w = prompt('Wartość do wybrania z listy dla „' + k.nazwa + '”.\nKilka nazw oddziel „|” – bot weźmie pierwszą, która jest na liście konta.' +
+          (k.nazwa === 'Szablon oferty' ? '\n\nPRZERÓBKI: ' + SZABLON_NOWY_EAN + '\nFINALNE: ' + SZABLON_OFERTY : ''), k.wartosc || '');
+        if (w == null || !w.trim()) return;
+        k.wartosc = w.trim();
+        rysujListe();
+      });
       o.querySelectorAll('.kr-gora').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (i > 0) [lista[i - 1], lista[i]] = [lista[i], lista[i - 1]]; rysujListe(); });
       o.querySelectorAll('.kr-dol').forEach(b => b.onclick = () => { const i = +b.dataset.i; if (i < lista.length - 1) [lista[i + 1], lista[i]] = [lista[i], lista[i + 1]]; rysujListe(); });
       o.querySelectorAll('.kr-usun').forEach(b => b.onclick = () => { if (confirm('Usunąć krok „' + lista[+b.dataset.i].nazwa + '”?')) { lista.splice(+b.dataset.i, 1); rysujListe(); } });
@@ -737,6 +766,7 @@
     const chip = (tekst, tytul, kol = '#37474f') => `<button class="kr-chip" title="${tytul}" style="background:${kol};color:#fff;border:0;border-radius:14px;padding:5px 10px;font:12.5px sans-serif;cursor:pointer">+ ${tekst}</button>`;
     function dodajKrok(k) {
       const nowy = Object.assign({ wl: true }, JSON.parse(JSON.stringify(k)));
+      delete nowy.etykieta;
       const poz = lista.findIndex(x => x.typ === 'wybor' || x.typ === 'idprod' || (x.typ === 'akcja' && x.wartosc !== 'remove_mismatched'));
       if ((nowy.typ === 'mapuj' || nowy.typ === 'sku' || nowy.typ === 'wyczysc') && poz >= 0) lista.splice(poz, 0, nowy);
       else if (nowy.typ === 'akcja' && nowy.wartosc === 'remove_mismatched') lista.unshift(nowy);
@@ -747,7 +777,7 @@
       const jest = new Set(lista.map(k => k.nazwa.toLowerCase()));
       const box = $('#kr-podpowiedzi');
       const wolne = PODPOWIEDZI.filter(k => !jest.has(k.nazwa.toLowerCase()));
-      box.innerHTML = wolne.length ? wolne.map((k, i) => chip(k.nazwa, opisKroku(k)).replace('class="kr-chip"', 'class="kr-chip" data-p="' + PODPOWIEDZI.indexOf(k) + '"')).join('') : '<span style="opacity:.7">Wszystkie podpowiedzi są już na liście.</span>';
+      box.innerHTML = wolne.length ? wolne.map((k, i) => chip(k.etykieta || k.nazwa, opisKroku(k)).replace('class="kr-chip"', 'class="kr-chip" data-p="' + PODPOWIEDZI.indexOf(k) + '"')).join('') : '<span style="opacity:.7">Wszystkie podpowiedzi są już na liście.</span>';
       box.querySelectorAll('.kr-chip').forEach(b => b.onclick = () => dodajKrok(PODPOWIEDZI[+b.dataset.p]));
       const pb = $('#kr-paczka');
       if (pb && pb.dataset.nazwy) {
@@ -783,7 +813,13 @@
       if (!nazwa) { alert('Wpisz nazwę parametru (taką jak w Base).'); return; }
       const k = { typ, nazwa, wl: true };
       if (typ === 'mapuj' || typ === 'wyczysc') k.regula = 5;
-      if (typ === 'wybor') { k.wartosc = $('#kr-wartosc').value.trim(); if (!k.wartosc) { alert('Wpisz wartość do wybrania z listy.'); return; } }
+      if (typ === 'wybor') {
+        k.wartosc = $('#kr-wartosc').value.trim();
+        if (!k.wartosc) { alert('Wpisz wartość do wybrania z listy.'); return; }
+        // znany parametr (np. Szablon oferty) – weź ścieżkę do danych Base, żeby szło szybką drogą, bez klikania
+        const znany = PODPOWIEDZI.find(x => x.typ === 'wybor' && x.sciezka && x.nazwa.toLowerCase() === nazwa.toLowerCase());
+        if (znany) { k.sciezka = znany.sciezka; k.zrodlo = znany.zrodlo; }
+      }
       // nowe kroki SKU / mapowania wstaw przed pierwszym krokiem "wybor", żeby kolejność była sensowna
       const poz = lista.findIndex(x => x.typ === 'wybor' || x.typ === 'idprod');
       if ((typ === 'mapuj' || typ === 'sku') && poz >= 0) lista.splice(poz, 0, k); else lista.push(k);
@@ -811,6 +847,7 @@
       lista = kopiaKrokow(PROCESY[proces].kroki); rysujListe();
     };
     $('#kr-anuluj').onclick = () => o.remove();
+    $('#kr-wykl-zapomnij').onclick = () => { lsDel(L_WYKL_KODY); alert('Zapomniane – skrypt poszuka kodu pola „Błędne” i operatora „różne od” sam (albo ustaw filtry ręcznie i zapamiętaj je przyciskiem 🎯 w panelu).'); };
     $('#kr-dokoncz').onclick = () => {
       wyczyscSpisyBezOferty();
       $('#kr-bezoferty').checked = true;
@@ -825,6 +862,8 @@
       lsSet('autoBezOferty', $('#kr-bezoferty').checked ? '1' : '0');
       lsSet('autoTylkoZEan', $('#kr-zean').checked ? '1' : '0');
       lsSet('autoIgnorujBledy', $('#kr-ignorbledy').checked ? '1' : '0');
+      lsSet(L_WYKL, $('#kr-wykl').checked ? '1' : '0');
+      { const t = $('#kr-wykl-tag').value.trim(); if (t) lsSet(L_WYKL_TAG, t); }
       { const lim = parseInt($('#kr-limit').value); if (lim > 0) lsSet(L_LIMIT_DOBRYCH, String(lim));
         const d = dobreKonto(); o.querySelectorAll('.kr-licz').forEach(i => { const v = parseInt(i.value); if (isNaN(v) || v <= 0) delete d[i.dataset.k]; else d[i.dataset.k] = v; });
         const nk = $('#kr-licz-konto').value.trim(), ni = parseInt($('#kr-licz-ile').value); if (nk && !isNaN(ni)) d[kluczKonta(nk)] = ni;
@@ -1700,12 +1739,13 @@
             // tag, którego w tym katalogu nie ma (np. stary PUNKT-KURIER) – pomijamy;
             // dopiero brak WSZYSTKICH tagów grupy zatrzymuje bota
             if (ids.length) braki.forEach(t => pominieteTagi.push(t));
+            else if (f.opcjonalny) { braki.forEach(t => pominieteTagi.push(t)); return null; }   // np. w tym katalogu nie ma tagu BLOKADA – filtr pomijamy
             else braki.forEach(t => brakTagow.push(t));
-            return { field: f.field, op: f.op, val: ids };
+            return { field: f.field, op: f.op, val: ids, wykl: !!f.wykl };
           }
-          if (f.niepuste) return Object.assign({}, f);
+          if (f.niepuste || f.surowe) return Object.assign({}, f);
           return Object.assign({}, f, { val: (f.field === 'stock' || typeof f.val !== 'string') ? f.val : [f.val] });
-        }));
+        }).filter(Boolean));
         // „wartość nie pusta”: pole EAN po nazwie z listy pól, operator po tekście („nie pusta” / „niepusta”…)
         const niepuste = [].concat(...doUstawienia).filter(f => f.niepuste);
         let pominietoEan = false;
@@ -1722,6 +1762,42 @@
             const opNiepusty = [...document.querySelectorAll('select option')].find(o => o.value && /nie\s*(jest\s*)?pust|niepust|not\s*empty|wypełnion|uzupełnion/i.test(o.textContent || ''));
             if (opNiepusty) niepuste.forEach(f => { f.op = opNiepusty.value; });
             else console.log('[AutoMap] filtry: operator „nie jest pusta” nie w DOM – poszukam po wybraniu pola EAN (albo użyj 🎯 EAN)');
+          }
+        }
+        // wszystkie opcje z panelu filtrów (pola i operatory) – stamtąd bierzemy kody, a nie z całej strony
+        const opcjePanelu = () => {
+          let lista = [];
+          try { lista = [...jQuery(table_getFiltersContainer(c)).find('select option')]; } catch (e) {}
+          if (!lista.length) lista = [...document.querySelectorAll('select option')];
+          return lista;
+        };
+        // „Błędy · różne · Błąd synchronizacji stanu”: pole po nazwie z listy pól, operator po tekście („różne od” / „nie zawiera”).
+        // Pola „Błędne” nie ma w tej wersji Base → NIE szukamy w kółko, tylko pomijamy ten jeden wiersz.
+        let pominietoBledne = false;
+        {
+          let zap = {}; try { zap = JSON.parse(localStorage.getItem('autoWykluczKody2') || '{}') || {}; } catch (e) {}
+          const opcjeWsz = opcjePanelu();
+          const polaFiltrow = opcjeWsz.map(o => o.value + '=' + (o.textContent || '').trim());
+          console.log('[AutoMap] filtry: pola/operatory w panelu:', polaFiltrow.slice(0, 80));
+          const wszystkieOpcje = [...document.querySelectorAll('select option')];
+          const poleBl = opcjeWsz.find(o => o.value && norm(o.textContent) === 'błędy') || wszystkieOpcje.find(o => o.value && norm(o.textContent) === 'błędy');
+          const wartBl = wszystkieOpcje.find(o => o.value && norm(o.textContent) === 'błąd synchronizacji stanu');
+          const opRozne = opcjeWsz.find(o => o.value && !/[0-9]/.test(o.value) && /^(r[óo][żz]ne( od)?|nie r[óo]wn[ae]( si[eę])?)$/i.test(norm(o.textContent)));
+          const bledne = [].concat(...doUstawienia).filter(f => f.bledne);
+          bledne.forEach(f => {
+            if (zap.poleBledne) f.field = zap.poleBledne;
+            else if (poleBl) f.field = poleBl.value;
+            else f.pomin = true;                       // nie wiemy, jak to pole się nazywa w tym Base
+            if (!f.surowe) { if (wartBl) f.val = [wartBl.value]; else f.pomin = true; }   // wartość „Błąd synchronizacji stanu” z listy Base
+            if (zap.opBledne && !/[0-9]/.test(zap.opBledne)) f.op = zap.opBledne;
+            else f.op = '!=';                          // „Różne” – ten sam kod co przy Tagach
+          });
+          if (bledne.some(f => f.pomin)) {
+            pominietoBledne = true;
+            doUstawienia = doUstawienia.map(g => g.filter(f => !f.pomin)).filter(g => g.length);
+            console.log('[AutoMap] filtry: nie znalazłem pola „Błędy” albo wartości „Błąd synchronizacji stanu” – pomijam ten filtr (użyj 🎯 → Błędne, żeby zapamiętać kod)');
+          } else if (bledne.length) {
+            console.log('[AutoMap] filtry: Błędne – pole', bledne[0].field, 'operator', bledne[0].op, 'wartość', bledne[0].val);
           }
         }
         if (brakTagow.length) return { ok: false, brakTagow };
@@ -1760,6 +1836,23 @@
           } catch (e) {}
           return { proba: doUstawienia, wBase: [].concat(...(table_getFiltersData(c) || [])).slice(0, 8), selecty };
         };
+        // „Błędne”: Base wywala wyjątek, gdy operator nie pasuje do tego pola – sprawdź od razu, który kod przyjmie (wyjątek jest natychmiastowy);
+        // żaden nie przechodzi → zdejmij ten jeden filtr, reszta ma wejść
+        {
+          const bl = [].concat(...doUstawienia).filter(f => f.bledne);
+          if (bl.length) {
+            let wszedl = false;
+            for (const op of [...new Set([bl[0].op, 'NOT LIKE', '!=', '<>', 'NOT IN', 'LIKE_NOT', 'NOT_LIKE'])]) {
+              bl.forEach(f => { f.op = op; });
+              if (zaladuj(doUstawienia)) { wszedl = true; console.log('[AutoMap] filtry: Błędne – Base przyjął operator', op); break; }
+            }
+            if (!wszedl) {
+              pominietoBledne = true;
+              doUstawienia = doUstawienia.map(g => g.filter(f => !f.bledne)).filter(g => g.length);
+              console.log('[AutoMap] filtry: Base odrzuca każdy operator dla „Błędne” – pomijam ten filtr');
+            }
+          }
+        }
         const koniecCzasu = Date.now() + 110000;             // twardy limit, żeby nie było „brak odpowiedzi”
         let ok = false;
         for (let proba = 0; proba < 12 && !ok; proba++) {   // do ~12 s – aż Base doczyta opcje list
@@ -1803,20 +1896,63 @@
           const zUI = await operatorZUI();
           const zListy = [...document.querySelectorAll('select option')].filter(o => o.value && /nie\s*(jest\s*)?pust|niepust|not\s*empty|wypełnion|uzupełnion/i.test(o.textContent || '')).map(o => o.value);
           const zPamieci = localStorage.getItem('autoOpNiepusty');
-          const kandydaci = [...new Set([zUI, zPamieci, ...zListy, 'notempty', 'not_empty', 'NOT EMPTY', 'NOT_EMPTY', 'NOTEMPTY', 'is not null', 'IS NOT NULL', 'NOT NULL', 'notnull', '!EMPTY', 'nempty', 'filled', '!=', '<>'])].filter(Boolean);
-          const pola = [...new Set([localStorage.getItem('autoPoleEan'), niepuste[0].field, 'ean', 'product_ean', 'EAN'].filter(Boolean))];
+          const kandydaci = [...new Set([zUI, zPamieci, ...zListy])].filter(Boolean).slice(0, 3);
+          const pola = [...new Set([localStorage.getItem('autoPoleEan'), niepuste[0].field].filter(Boolean))].slice(0, 2);
           szukaj: for (const pole of pola) for (const op of kandydaci) {
             if (Date.now() > koniecCzasu) break szukaj;
             niepuste.forEach(f => { f.field = pole; f.op = op; });
-            for (let proba = 0; proba < 3 && !ok; proba++) { zaladuj(doUstawienia); await czekaj(900); ok = kompletne(); }
+            for (let proba = 0; proba < 2 && !ok; proba++) { zaladuj(doUstawienia); await czekaj(900); ok = kompletne(); }
             if (ok) break szukaj;
           }
-          if (ok) { console.log('[AutoMap] EAN niepusty: pole', niepuste[0].field, 'operator', niepuste[0].op); try { localStorage.setItem('autoOpNiepusty', String(niepuste[0].op)); localStorage.setItem('autoPoleEan', String(niepuste[0].field)); } catch (e) {} }
+          if (!ok) {                                     // Base nie przyjął „EAN niepusty” – zdejmij ten filtr, reszta ma wejść
+            const bezEan = doUstawienia.map(g => g.filter(f => !f.niepuste)).filter(g => g.length);
+            if (bezEan.length) {
+              doUstawienia = bezEan;
+              for (let proba = 0; proba < 3 && !ok; proba++) { zaladuj(doUstawienia); await czekaj(900); ok = kompletne(); }
+              if (ok) { pominietoEan = true; niepuste.length = 0; console.log('[AutoMap] filtry: EAN niepusty nie wszedł – pomijam (ustaw ręcznie i 🎯 → EAN)'); }
+            }
+          }
+          if (ok && niepuste.length) { console.log('[AutoMap] EAN niepusty: pole', niepuste[0].field, 'operator', niepuste[0].op); try { localStorage.setItem('autoOpNiepusty', String(niepuste[0].op)); localStorage.setItem('autoPoleEan', String(niepuste[0].field)); } catch (e) {} }
         }
-        if (!ok) return { ok: false, bladLadowania, klucz: uzytyKlucz, zrzut: zrzut(), dane: table_getFiltersData(c), negacja: negacje.length > 0, niepuste: niepuste.length > 0, opcje: [...document.querySelectorAll('select option')].filter(o => /pust|ean/i.test(o.textContent)).map(o => o.value + '=' + o.textContent.trim()).slice(0, 30) };
+        // wykluczenia (Błędne / tag): Base może mieć inny kod operatora „różne od” – przeszukaj kandydatów,
+        // a jak nic nie wejdzie, zdejmij wykluczenia i leć z resztą filtrów (ostrzeżenie, nie STOP)
+        const wyklRows = [].concat(...doUstawienia).filter(f => f.wykl);
+        let pominietoWykl = false;
+        if (!ok && wyklRows.length) {
+          // najwyżej 2 inne kody operatora „różne od” – bez kręcenia się po całej liście (to tylko miga filtrami)
+          const kandydaci = ['!=', 'NOT LIKE'];             // kody znane z tego Base (Tagi „Różne” = !=, Marketplace „nie zawiera” = NOT LIKE)
+          for (const op of kandydaci) {
+            if (Date.now() > koniecCzasu) break;
+            wyklRows.forEach(f => { if (String(f.op) !== String(op)) f.op = op; });
+            for (let proba = 0; proba < 2 && !ok; proba++) { zaladuj(doUstawienia); await czekaj(900); ok = kompletne(); }
+            if (ok) { console.log('[AutoMap] filtry: wykluczenia – operator', op); break; }
+          }
+          // dalej nie wchodzi – zdejmij wykluczenia pojedynczo (najpierw „Błędne”, potem tag), żeby zostało to, co działa
+          const kolejnosc = ['bledne', 'tag'];
+          for (const co of kolejnosc) {
+            if (ok || Date.now() > koniecCzasu) break;
+            const bez = doUstawienia.map(g => g.filter(f => !(f.wykl && (co === 'bledne' ? f.bledne : !f.bledne)))).filter(g => g.length);
+            if (!bez.length) break;
+            doUstawienia = bez;
+            pominietoWykl = true;
+            for (let proba = 0; proba < 2 && !ok; proba++) { zaladuj(doUstawienia); await czekaj(900); ok = kompletne(); }
+            console.log('[AutoMap] filtry: zdjąłem wykluczenie „' + co + '” – ' + (ok ? 'reszta weszła' : 'dalej nie wchodzi'));
+          }
+        }
+        if (ok && wyklRows.length && !pominietoWykl) {       // zapamiętaj kody, które zadziałały
+          try {
+            const k = JSON.parse(localStorage.getItem('autoWykluczKody2') || '{}') || {};
+            const b = wyklRows.find(f => f.bledne);
+            if (b) { k.poleBledne = String(b.field); k.opBledne = String(b.op); k.valBledne = b.val; }
+            const t = wyklRows.find(f => !f.bledne);
+            if (t) { k.poleTag = String(t.field); k.opTag = String(t.op); }
+            localStorage.setItem('autoWykluczKody2', JSON.stringify(k));
+          } catch (e) {}
+        }
+        if (!ok) return { ok: false, bladLadowania, klucz: uzytyKlucz, zrzut: zrzut(), dane: table_getFiltersData(c), negacja: negacje.length > 0, niepuste: niepuste.length > 0, pominietoBledne, polaPanelu: opcjePanelu().map(o => o.value + '=' + (o.textContent || '').trim()).slice(0, 80), opcje: [...document.querySelectorAll('select option')].filter(o => /pust|ean/i.test(o.textContent)).map(o => o.value + '=' + o.textContent.trim()).slice(0, 30) };
         if (rozmiar) jQuery(table_getFiltersContainer(c)).find('#rows_per_page').val(rozmiar);
         table_setFilters(c);
-        return { ok: true, pominietoEan, pominieteTagi, dane: table_getFiltersData(c) };
+        return { ok: true, pominietoEan, pominietoWykl, pominietoBledne, pominieteTagi, dane: table_getFiltersData(c) };
       },
 
       // aktualne filtry ustawione na ekranie + listy pól/operatorów (do zapamiętania „EAN niepusty”)
@@ -3738,19 +3874,23 @@
     o.className = 'am-ean-okno';
     o.style.cssText = 'position:fixed;inset:0;z-index:99999999;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center';
     o.innerHTML = '<div style="background:#1e2a38;color:#fff;padding:20px;border-radius:12px;width:min(900px,96vw);max-height:92vh;overflow:auto;font:13px sans-serif">'
-      + '<div style="font-size:17px;font-weight:bold;margin-bottom:6px">🎯 Zapamiętaj filtr „EAN · wartość nie pusta”</div>'
-      + '<div style="opacity:.8;margin-bottom:10px">Ustaw ten filtr ręcznie w katalogu (filtrowanie zaawansowane), kliknij Filtruj, potem wróć tu i kliknij „to ten”. Skrypt zapamięta kod pola i operatora i będzie ustawiał filtr sam.</div>'
+      + '<div style="font-size:17px;font-weight:bold;margin-bottom:6px">🎯 Zapamiętaj filtry z ekranu</div>'
+      + '<div style="opacity:.8;margin-bottom:10px">Ustaw filtr ręcznie w katalogu (filtrowanie zaawansowane), kliknij Filtruj, wróć tu i przypisz wiersz: <b>EAN</b> (EAN · wartość nie pusta), <b>Błędne</b> (Błędy · różne · Błąd synchronizacji stanu) albo <b>Tag</b> (Tagi · różne od · BLOKADA). Skrypt zapamięta kody pola i operatora i będzie ustawiał te filtry sam.</div>'
       + (w.dane && w.dane.length
           ? '<table style="width:100%;border-collapse:collapse">' + w.dane.map((f, i) =>
               '<tr><td style="padding:4px">' + (i + 1) + '.</td><td style="padding:4px"><b>' + esc2(f.field) + '</b></td><td style="padding:4px">' + esc2(opZ(f)) + '</td>'
               + '<td style="padding:4px;opacity:.75">' + esc2(JSON.stringify(f.val)).slice(0, 60) + '</td>'
-              + '<td style="padding:4px"><button data-ean="' + i + '" style="background:#2e7d32;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer">to ten</button></td></tr>').join('') + '</table>'
-          : '<div style="color:#ffb74d">Na ekranie nie ma ustawionych filtrów – ustaw filtr EAN w Base i kliknij 🎯 jeszcze raz.</div>')
+              + '<td style="padding:4px;white-space:nowrap">'
+              + '<button data-ean="' + i + '" style="background:#2e7d32;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer">EAN</button> '
+              + '<button data-bledne="' + i + '" style="background:#c62828;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer">Błędne</button> '
+              + '<button data-tagwykl="' + i + '" style="background:#5d4037;color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer">Tag</button>'
+              + '</td></tr>').join('') + '</table>'
+          : '<div style="color:#ffb74d">Na ekranie nie ma ustawionych filtrów – ustaw filtr w Base i kliknij 🎯 jeszcze raz.</div>')
       + '<div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end">'
       + '<button id="am-ean-kopiuj" style="background:#6a1b9a;color:#fff;border:0;border-radius:6px;padding:8px 12px;cursor:pointer">📋 Kopiuj zrzut dla Claude</button>'
       + '<button id="am-ean-zapomnij" style="background:#ef6c00;color:#fff;border:0;border-radius:6px;padding:8px 12px;cursor:pointer">🗑 Zapomnij zapamiętany</button>'
       + '<button id="am-ean-zamknij" style="background:#555;color:#fff;border:0;border-radius:6px;padding:8px 12px;cursor:pointer">Zamknij</button></div>'
-      + '<div style="margin-top:8px;opacity:.6;font-size:11px">zapamiętane: pole „' + esc2(localStorage.getItem('autoPoleEan') || '–') + '”, operator „' + esc2(localStorage.getItem('autoOpNiepusty') || '–') + '”</div></div>';
+      + '<div style="margin-top:8px;opacity:.6;font-size:11px">zapamiętane EAN: pole „' + esc2(localStorage.getItem('autoPoleEan') || '–') + '”, operator „' + esc2(localStorage.getItem('autoOpNiepusty') || '–') + '”<br>zapamiętane wykluczenia 🚫: ' + esc2(JSON.stringify(wyklKody())) + ' · tag „' + esc2(tagWykl()) + '”</div></div>';
     document.body.appendChild(o);
     o.querySelectorAll('[data-ean]').forEach(b => b.onclick = () => {
       const f = w.dane[+b.dataset.ean], op = opZ(f);
@@ -3758,6 +3898,28 @@
       o.remove();
       status('zapamiętane: EAN = pole „' + f.field + '”, operator „' + op + '”');
       alert('Zapamiętane:\npole: ' + f.field + '\noperator: ' + op + '\n\nOd teraz skrypt ustawia filtr „EAN niepusty” sam.');
+    });
+    const zapiszWykl = zmiany => { const k = Object.assign(wyklKody(), zmiany); lsSet(L_WYKL_KODY, JSON.stringify(k)); return k; };
+    o.querySelectorAll('[data-bledne]').forEach(b => b.onclick = () => {
+      const f = w.dane[+b.dataset.bledne], op = opZ(f);
+      const val = f.val;
+      zapiszWykl({ poleBledne: String(f.field), opBledne: String(op), valBledne: val });
+      o.remove();
+      status('zapamiętane 🚫 Błędne: pole „' + f.field + '”, operator „' + op + '”');
+      alert('Zapamiętane jako „Błędne”:\npole: ' + f.field + '\noperator: ' + op + '\nwartość: ' + JSON.stringify(val) + '\n\nWłącz 🚫 w ⚙️ Kroki, żeby skrypt dawał ten filtr przy każdej paczce.');
+    });
+    o.querySelectorAll('[data-tagwykl]').forEach(b => b.onclick = () => {
+      const f = w.dane[+b.dataset.tagwykl], op = opZ(f);
+      // z ID tagów zrób nazwy (z listy filter_tags na ekranie) – ID są per katalog, nazwę skrypt dopasuje w każdym
+      const sel = (w.selecty || []).find(x => /filter_tags/.test(x.name || ''));
+      const mapa = {};
+      (sel ? sel.opcje || [] : []).forEach(t => { const i = String(t).indexOf('='); if (i > 0) mapa[String(t).slice(0, i)] = String(t).slice(i + 1); });
+      const nazwy = (Array.isArray(f.val) ? f.val : [f.val]).map(v => mapa[String(v)] || '').filter(Boolean);
+      zapiszWykl({ poleTag: String(f.field), opTag: String(op) });
+      if (nazwy.length) lsSet(L_WYKL_TAG, nazwy[0]);
+      o.remove();
+      status('zapamiętane 🚫 Tag: pole „' + f.field + '”, operator „' + op + '”' + (nazwy.length ? ', tag „' + nazwy[0] + '”' : ''));
+      alert('Zapamiętane jako „Tag”:\npole: ' + f.field + '\noperator: ' + op + '\ntag: ' + (nazwy[0] || '(nie odczytałem nazwy – wpisz go w ⚙️ Kroki)') + '\n\nWłącz 🚫 w ⚙️ Kroki, żeby skrypt dawał ten filtr przy każdej paczce.');
     });
     o.querySelector('#am-ean-zamknij').onclick = () => o.remove();
     o.querySelector('#am-ean-zapomnij').onclick = () => { localStorage.removeItem('autoPoleEan'); localStorage.removeItem('autoOpNiepusty'); o.remove(); status('zapomniane – skrypt będzie szukał operatora sam'); };
@@ -3811,9 +3973,18 @@
     if (bezOferty) filtry = filtry.map(g => g.concat([{ field: 'link_marketplace', op: 'NOT LIKE', val: 'any_marketplace_account' }]));
     // opcjonalnie: tylko produkty z EAN (EAN · wartość nie pusta) – kod pola i operatora szukany na stronie
     const zEan = lsGet('autoTylkoZEan') === '1';
-    if (zEan) filtry = filtry.map(g => g.concat([{ field: 'ean', op: 'NOT EMPTY', niepuste: true }]));
+    if (zEan) filtry = filtry.map(g => g.concat([{ field: 'ean', op: 'NOT_EMPTY', niepuste: true }]));
+    // opcjonalnie: wykluczenia jak przy pobieraniu katalogu – Błędy ≠ Błąd synchronizacji stanu, Tagi ≠ BLOKADA (oba procesy)
+    const bezBlednych = wykluczenia();
+    if (bezBlednych) {
+      const kw = wyklKody();
+      filtry = filtry.map(g => g.concat([
+        { field: kw.poleBledne || 'bledy', op: (kw.opBledne && !/[0-9]/.test(kw.opBledne)) ? kw.opBledne : '!=', val: kw.valBledne != null ? kw.valBledne : '', surowe: kw.valBledne != null, wykl: true, bledne: true },
+        { field: kw.poleTag || 'filter_tags', op: kw.opTag || '!=', tagi: [tagWykl()], wykl: true, opcjonalny: true }
+      ]));
+    }
     if (await czekajNa(() => wierszeProduktow().length > 0, 60000) && !stop()) {
-      status('ustawiam filtry: ' + PROCES.nazwa + (grupa ? ' · grupa ' + grupa.nazwa + ' (' + grupa.tagi.join(', ') + ')' : '') + (zEan ? ' · tylko z EAN' : '') + '…');
+      status('ustawiam filtry: ' + PROCES.nazwa + (grupa ? ' · grupa ' + grupa.nazwa + ' (' + grupa.tagi.join(', ') + ')' : '') + (zEan ? ' · tylko z EAN' : '') + (bezBlednych ? ' · bez błędnych i ' + tagWykl() : '') + '…');
       const pierwszy = wierszeProduktow()[0]?.id;
       let r = await bazaBase('ustawFiltry', { filtry, rozmiar }, 180000);
       if ((r.blad || !r.wynik || !r.wynik.ok) && !(r.wynik && r.wynik.brakTagow)) {   // Base czasem nie doczytał jeszcze list filtrów – druga próba
@@ -3829,7 +4000,7 @@
         return;
       }
       if (r.blad || !r.wynik || !r.wynik.ok) {
-        status('STOP: nie udało się ustawić filtrów ' + PROCES.nazwa + (r.blad ? ' (' + r.blad + ')' : '') + (r.wynik && r.wynik.bladLadowania ? ' (Base: ' + r.wynik.bladLadowania + ')' : '') + (r.wynik && r.wynik.negacja ? ' – Base nie przyjął „nie zawiera dowolne konto” (wyłącz 🔁 albo wyślij zrzut filtrów Claude)' : '') + (r.wynik && r.wynik.niepuste ? ' – Base nie przyjął „EAN · wartość nie pusta” (wyłącz 🏷 z EAN w ⚙️ Kroki albo wyślij Claude log z konsoli [AutoMap] filtry)' : ''));
+        status('STOP: nie udało się ustawić filtrów ' + PROCES.nazwa + (r.blad ? ' (' + r.blad + ')' : '') + (r.wynik && r.wynik.bladLadowania ? ' (Base: ' + r.wynik.bladLadowania + ')' : '') + (r.wynik && r.wynik.negacja ? ' – Base nie przyjął „nie zawiera dowolne konto” (wyłącz 🔁 albo wyślij zrzut filtrów Claude)' : '') + (r.wynik && r.wynik.niepuste ? ' – Base nie przyjął „EAN · wartość nie pusta” (wyłącz 🏷 z EAN w ⚙️ Kroki albo wyślij Claude log z konsoli [AutoMap] filtry)' : '') + (bezBlednych ? ' – jeśli to wykluczenia, wyłącz 🚫 w ⚙️ Kroki albo ustaw filtry ręcznie i zapamiętaj je 🎯' : ''));
         powiadom('⚠️ Stop – filtry', 'Nie udało się ustawić filtrów ' + PROCES.nazwa + ' w katalogu.', { priorytet: 5, tagi: ['warning'] });
         console.log('[AutoMap] filtry:', r);
         try {                                            // zrzut do schowka – do wklejenia Claude
@@ -3845,6 +4016,14 @@
       if (r.wynik && r.wynik.pominieteTagi && r.wynik.pominieteTagi.length) {
         status('tagi nieobecne w tym katalogu: ' + r.wynik.pominieteTagi.join(', ') + ' – biorę po pozostałych tagach grupy');
         await czekaj(1000);
+      }
+      if (r.wynik && r.wynik.pominietoBledne) {
+        status('⚠ filtr „Błędy ≠ Błąd synchronizacji stanu” pominięty – ustaw go raz ręcznie w Base i kliknij 🎯 → Błędne');
+        await czekaj(1500);
+      }
+      if (r.wynik && r.wynik.pominietoWykl) {
+        status('⚠ filtry bez wykluczeń (błędne / ' + tagWykl() + ') – Base nie przyjął tych operatorów');
+        powiadom('⚠️ Wykluczenia pominięte', 'Base nie przyjął „Błędy ≠ Błąd synchronizacji stanu” / „Tagi ≠ ' + tagWykl() + '” – paczka idzie bez wykluczeń.\n' + PROCES.nazwa, { priorytet: 4, tagi: ['warning'] });
       }
       if (r.wynik && r.wynik.pominietoEan) {
         status('⚠ filtry bez „EAN niepusty” – ta wersja Base nie ma takiego operatora (reszta filtrów OK)');
