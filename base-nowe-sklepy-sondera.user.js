@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.02
+// @version      1.03
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -60,6 +60,7 @@
   // ---------- pamięć ----------
   const L_KOL = 'sndKolejka';
   const L_H = 'sndHurtownie', L_HIST = 'sndHistoria', L_Z = 'sndZadanie2', L_LOG = 'sndLog', L_OST = 'sndOstatnie', L_OS = 'sndZmianaOsoby', L_OS_W = 'sndZmianaOsobyWynik', L_PB = 'sndPobieranie', L_PB_W = 'sndPobieranieWynik', L_AD = 'sndAdres', L_AD_W = 'sndAdresWynik', L_MC = 'sndMnoznik', L_MC_W = 'sndMnoznikWynik', L_ST = 'sndStanZero', L_ST_W = 'sndStanZeroWynik';
+  const L_CZ = 'sndCzasWys', L_CZ_W = 'sndCzasWysWynik', L_CZ_WYB = 'sndCzasWybor';
   const czytaj = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } };
   const pisz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   const hurtownie = () => { const h = czytaj(L_H, null); if (h) { if (h.LEAN && !localStorage.getItem('sndMigrLeanZdj11')) { if ((+h.LEAN.maxZdjecie || 6) < 11) h.LEAN.maxZdjecie = 11; pisz(L_H, h); localStorage.setItem('sndMigrLeanZdj11', '1'); } for (const [k, v] of Object.entries(DOMYSLNE.h)) if (!h[k]) h[k] = v; if (!localStorage.getItem('sndMigrMax218')) { for (const [k, v] of Object.entries(h)) { if (k === 'LEAN') { if (!v.maxMnoznik) v.maxMnoznik = 1.99; } else if (!v.maxMnoznik || +v.maxMnoznik === 1.99) v.maxMnoznik = MAX_MNOZNIK; } pisz(L_H, h); localStorage.setItem('sndMigrMax218', '1'); } if (h.GERMAN && !h.GERMAN.warunkiNazwa && !localStorage.getItem('sndMigrGermanWar')) { h.GERMAN.warunkiNazwa = 'AH GERMAN'; pisz(L_H, h); localStorage.setItem('sndMigrGermanWar', '1'); } if (h['ERO PLACE'] && !h['ERO PLACE'].warunkiNazwa && !localStorage.getItem('sndMigrEroWar')) { h['ERO PLACE'].warunkiNazwa = 'AH EROPLACE'; pisz(L_H, h); localStorage.setItem('sndMigrEroWar', '1'); } if (!localStorage.getItem(MIGR_BAZA + 'H')) { dociagnijHurtownie(h); pisz(L_H, h); localStorage.setItem(MIGR_BAZA + 'H', '1'); } return h; } return JSON.parse(JSON.stringify(DOMYSLNE.h)); };
@@ -242,6 +243,7 @@
     const zmAd = czytaj(L_AD, null);
     const zmMc = czytaj(L_MC, null);
     const zmSt = czytaj(L_ST, null);
+    const zmCz = czytaj(L_CZ, null);
     const ost = !z && czytaj(L_OST, null);
     const kol = czytaj(L_KOL, []);
     if (ost) { const r = wynik(ost); stan = 'gotowy · ostatnio ' + ost.hurtownia + ': ' + r.ok + '/' + r.wszystkie + ' ✔' + (r.zle ? ' · <span style="color:#ff8a87">' + r.zle + ' nie przeszło</span>' : '') + (ost.zatrzymane ? ' (zatrzymane)' : ''); }
@@ -249,7 +251,7 @@
     const l = czytaj(L_LOG, []);
     panel.innerHTML = `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
       <b id="snd-uchwyt" title="Przeciągnij, żeby przesunąć · 2× klik = wróć na miejsce" style="margin-right:auto;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none">⠿ 🟣 ${esc(marka())} – nowe sklepy</b>
-      ${btn('snd-nowe', '+ Nowe', '#2e7d32')}${btn('snd-partia', '🏗 Partia', '#6a1b9a')}${btn('snd-hurt', '🏭', '#455a64')}${btn('snd-osoba', '👤', '#5d4037')}${btn('snd-pobier', '⏱ 1 min', '#00695c')}${btn('snd-adres', '📍', '#1565c0')}${btn('snd-mnoznik', '💰', '#827717')}${btn('snd-stan', '0️⃣', '#4527a0')}${/allegro_link_parameters/.test(location.pathname) ? btn('snd-zrzut', '🔎', '#6a1b9a') : ''}${z ? btn('snd-pauza', z.pauza ? '▶' : '⏸', '#ef6c00') + btn('snd-stop', '⏹ Stop', '#c62828') : ''}${btn('snd-log', logOtwarty ? '▾' : '▸', '#37474f')}</div>
+      ${btn('snd-nowe', '+ Nowe', '#2e7d32')}${btn('snd-partia', '🏗 Partia', '#6a1b9a')}${btn('snd-hurt', '🏭', '#455a64')}${btn('snd-osoba', '👤', '#5d4037')}${btn('snd-pobier', '⏱ 1 min', '#00695c')}${btn('snd-adres', '📍', '#1565c0')}${btn('snd-mnoznik', '💰', '#827717')}${btn('snd-stan', '0️⃣', '#4527a0')}${btn('snd-czas', '🚚', '#00838f')}${/allegro_link_parameters/.test(location.pathname) ? btn('snd-zrzut', '🔎', '#6a1b9a') : ''}${z ? btn('snd-pauza', z.pauza ? '▶' : '⏸', '#ef6c00') + btn('snd-stop', '⏹ Stop', '#c62828') : ''}${btn('snd-log', logOtwarty ? '▾' : '▸', '#37474f')}</div>
       <div style="margin-top:5px;opacity:.9;word-break:break-word">${stan}</div>
       ${kol.length ? '<div style="margin-top:5px;padding:5px;background:#4a148c;border-radius:6px">🏗 Kolejka: ' + kol.length + ' hurtowni – ' + esc(kol.map(x => x.hurtownia).join(', ').slice(0, 70)) + ' ' + btn('snd-kol-stop', '🧹', '#c62828') + '</div>' : ''}
       ${zmOs ? '<div style="margin-top:5px;padding:5px;background:#3e2723;border-radius:6px">👤 Osoba kontaktowa WzA: ' + Math.min(zmOs.i, zmOs.lista.length) + '/' + zmOs.lista.length + (zmOs.lista[zmOs.i] ? ' · teraz: ' + esc(zmOs.lista[zmOs.i].nazwa.slice(0, 40)) : '') + ' ' + btn('snd-osoba-stop', '⏹', '#c62828') + '</div>' : ''}
@@ -257,6 +259,7 @@
       ${zmAd ? '<div style="margin-top:5px;padding:5px;background:#0d47a1;border-radius:6px">📍 Adres magazynu (' + esc(zmAd.d.klucz) + '): ' + Math.min(zmAd.i, zmAd.lista.length) + '/' + zmAd.lista.length + (zmAd.lista[zmAd.i] ? ' · teraz: ' + esc(String(zmAd.lista[zmAd.i].nazwa).slice(0, 40)) : '') + ' ' + btn('snd-adres-stop', '⏹', '#c62828') + '</div>' : ''}
       ${zmMc ? '<div style="margin-top:5px;padding:5px;background:#33691e;border-radius:6px">💰 Mnożnik ceny: ' + Math.min(zmMc.i, zmMc.lista.length) + '/' + zmMc.lista.length + (zmMc.lista[zmMc.i] ? ' · teraz: ' + esc(String(zmMc.lista[zmMc.i].sklep).slice(0, 40)) : '') + ' ' + btn('snd-mnoznik-stop', '⏹', '#c62828') + '</div>' : ''}
       ${zmSt ? '<div style="margin-top:5px;padding:5px;background:#311b92;border-radius:6px">0️⃣ Zakończ ofertę przy stanie: ' + Math.min(zmSt.i, zmSt.lista.length) + '/' + zmSt.lista.length + (zmSt.lista[zmSt.i] ? ' · teraz: ' + esc(String(zmSt.lista[zmSt.i].sklep).slice(0, 40)) : '') + ' ' + btn('snd-stan-stop', '⏹', '#c62828') + '</div>' : ''}
+      ${zmCz ? '<div style="margin-top:5px;padding:5px;background:#004d56;border-radius:6px">🚚 Czas wysyłki → ' + esc(czasTekst(zmCz.czas)) + ': ' + Math.min(zmCz.i, zmCz.lista.length) + '/' + zmCz.lista.length + (zmCz.lista[zmCz.i] ? ' · teraz: ' + esc(String(zmCz.lista[zmCz.i].sklep).slice(0, 40)) : '') + ' ' + btn('snd-czas-stop', '⏹', '#c62828') + '</div>' : ''}
       ${ost ? '<div style="margin-top:5px;display:flex;gap:5px">' + btn('snd-pods', '📋 Podsumowanie', '#1565c0') + (wynik(ost).zle ? btn('snd-powt', '🔁 Powtórz nieudane', '#6a1b9a') : '') + '</div>' : ''}
       ${z ? '<div style="opacity:.6;font-size:11px;margin-top:3px">' + krokiZad(z).map((k, i) => (i + 1) + '=' + OPIS[k]).join(' · ') + '</div>' : ''}
       ${z ? '<div style="margin-top:5px;max-height:120px;overflow:auto">' + z.sklepy.map(s => '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + s.sklep + ' ' + krokiZad(z).map(k => s.ok[k] === true ? '✅' : s.ok[k] ? '❌' : '·').join('') + '</div>').join('') + '</div>' : ''}
@@ -276,6 +279,8 @@
     const mc = panel.querySelector('#snd-mnoznik-stop'); if (mc) mc.onclick = () => { const j = czytaj(L_MC, null); if (j) { j.stop = true; pisz(L_MC, j); log('💰 zatrzymuję czyszczenie mnożnika…'); } };
     panel.querySelector('#snd-stan').onclick = () => { const w = czytaj(L_ST_W, null); if (w && !czytaj(L_ST, null) && confirm('Pokazać wynik ostatniego sprawdzania „zakończ ofertę przy stanie = 0”?\n(Anuluj = sprawdź wszystko od nowa)')) return oknoStanWynik(); startStan(); };
     const st = panel.querySelector('#snd-stan-stop'); if (st) st.onclick = () => { const j = czytaj(L_ST, null); if (j) { j.stop = true; pisz(L_ST, j); log('0️⃣ zatrzymuję sprawdzanie stanu…'); } };
+    panel.querySelector('#snd-czas').onclick = () => { const w = czytaj(L_CZ_W, null); if (w && !czytaj(L_CZ, null) && confirm('Pokazać wynik ostatniej zmiany czasu wysyłki?\n(Anuluj = ustaw na nowo)')) return oknoCzasWynik(); oknoCzas(); };
+    const cz = panel.querySelector('#snd-czas-stop'); if (cz) cz.onclick = () => { const j = czytaj(L_CZ, null); if (j) { j.stop = true; pisz(L_CZ, j); log('🚚 zatrzymuję zmianę czasu wysyłki…'); } };
     panel.querySelector('#snd-log').onclick = () => { logOtwarty = !logOtwarty; rysujPanel(); };
     const pd = panel.querySelector('#snd-pods'); if (pd) pd.onclick = () => oknoPodsumowanie();
     const pw = panel.querySelector('#snd-powt'); if (pw) pw.onclick = () => powtorz(czytaj(L_OST, null), 'nieudane');
@@ -328,7 +333,7 @@
   };
   const pole = 'background:#0f1720;color:#fff;border:1px solid #37474f;border-radius:6px;padding:5px 7px;font:13px sans-serif';
   const przycisk = k => `background:${k};color:#fff;border:0;border-radius:6px;padding:7px 12px;font:bold 13px sans-serif;cursor:pointer`;
-  const CZASY = [['24h', '24 godziny'], ['48h', '48 godzin'], ['3d', '3 dni'], ['4d', '4 dni'], ['5d', '5 dni'], ['7d', '7 dni']];
+  const CZASY = [['12h', '12 godzin'], ['24h', '24 godziny'], ['48h', '48 godzin'], ['3d', '3 dni'], ['4d', '4 dni'], ['5d', '5 dni'], ['7d', '7 dni'], ['10d', '10 dni'], ['14d', '14 dni'], ['21d', '21 dni'], ['30d', '30 dni']];
   const selCzas = (v, attr = '') => { const o = CZASY.some(c => c[0] === v) ? CZASY : [...CZASY, [v, v]]; return `<select ${attr} style="${pole}">${o.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`; };
   const selZdjecie = (v, maxZ, attr = '') => {
     const z = zN(v), lista = [];
@@ -684,6 +689,167 @@
       powiadom('Start nowych sklepów', k + ': ' + wiersze.map(w => w.sklep).join(', '));
       o.remove(); rysujPanel(); setTimeout(silnik, 500);
     };
+  }
+
+  // ---------- 🚚 CZAS WYSYŁKI: wybór w danych hurtowni + masowa zmiana w integracjach Allegro ----------
+  const CZ_TAB = 'account_modal_options', CZ_POLE = 'handling_time';
+
+  function oknoCzas() {
+    const H = hurtownie(), klucze = Object.keys(H).sort();
+    const o = nakladka(`<div style="font-size:17px;font-weight:bold;margin-bottom:10px">🚚 Czas wysyłki</div>
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div>Hurtownia<br><select id="cz-h" style="${pole};width:230px"><option value="">— wszystkie konta Allegro —</option>${klucze.map(k => `<option value="${esc(k)}">${esc(k)} (teraz ${esc(czasTekst(H[k].czasWysylki || '24h'))})</option>`).join('')}</select></div>
+        <div>Nowy czas wysyłki<br><span id="cz-box">${selCzas('24h', 'id="cz-czas"')}</span></div>
+        <label style="margin-bottom:7px"><input type="checkbox" id="cz-zapisz" checked> zapisz w danych hurtowni (nowe sklepy dostaną już ten czas)</label>
+      </div>
+      <div id="cz-info" style="margin-top:10px;font-size:12px;opacity:.85"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button id="cz-anuluj" style="${przycisk('#555')}">Anuluj</button>
+        <button id="cz-tylko" style="${przycisk('#6a1b9a')}">💾 Tylko zapisz w hurtowni</button>
+        <button id="cz-start" style="${przycisk('#00838f')}">🚚 Ustaw w integracjach</button></div>`);
+    const hs = o.querySelector('#cz-h');
+    const info = () => {
+      const k = hs.value, h = H[k] || {};
+      const teraz = o.querySelector('#cz-czas') ? o.querySelector('#cz-czas').value : '24h';
+      o.querySelector('#cz-box').innerHTML = selCzas(k ? (h.czasWysylki || '24h') : teraz, 'id="cz-czas"');
+      const konta = k ? historia().filter(x => nn(x.hurtownia) === nn(k)).map(x => x.sklep) : [];
+      o.querySelector('#cz-info').innerHTML = k
+        ? (konta.length
+          ? 'Sklepy tej hurtowni z historii: <b>' + esc(konta.join(', ')) + '</b><br>Zmienię tylko te integracje Allegro, które widzę na liście integracji.'
+          : '⚠ Ta hurtownia nie ma jeszcze sklepów w historii – zapisze się tylko czas w danych hurtowni, nie ma czego zmieniać w integracjach.')
+        : 'Zmienię czas wysyłki we <b>wszystkich</b> integracjach Allegro z listy integracji.';
+      o.querySelector('#cz-tylko').style.display = k ? '' : 'none';
+    };
+    hs.onchange = info; info();
+    const zapiszHurt = () => {
+      const k = hs.value; if (!k || !o.querySelector('#cz-zapisz').checked) return;
+      const HH = hurtownie(); if (!HH[k]) return;
+      HH[k].czasWysylki = o.querySelector('#cz-czas').value; pisz(L_H, HH);
+      log('🚚 ' + k + ': czas wysyłki w danych hurtowni → ' + czasTekst(HH[k].czasWysylki));
+    };
+    o.querySelector('#cz-anuluj').onclick = () => o.remove();
+    o.querySelector('#cz-tylko').onclick = () => { if (!hs.value) return; o.querySelector('#cz-zapisz').checked = true; zapiszHurt(); o.remove(); rysujPanel(); };
+    o.querySelector('#cz-start').onclick = () => {
+      zapiszHurt();
+      pisz(L_CZ_WYB, { hurtownia: hs.value, czas: o.querySelector('#cz-czas').value });
+      o.remove(); startCzas();
+    };
+  }
+
+  async function startCzas(lista) {
+    if (zad()) return alert('Najpierw niech skończy zadanie Nowe sklepy (albo je zatrzymaj).');
+    if (czytaj(L_OS, null)) return alert('Trwa zmiana osoby kontaktowej – poczekaj, aż skończy.');
+    if (czytaj(L_PB, null)) return alert('Trwa ustawianie pobierania co 1 min – poczekaj, aż skończy.');
+    if (czytaj(L_AD, null)) return alert('Trwa zmiana adresu magazynu – poczekaj, aż skończy.');
+    if (czytaj(L_MC, null)) return alert('Trwa czyszczenie mnożnika ceny – poczekaj, aż skończy.');
+    if (czytaj(L_ST, null)) return alert('Trwa sprawdzanie stanu – poczekaj, aż skończy.');
+    const wyb = czytaj(L_CZ_WYB, null); if (!wyb) return oknoCzas();
+    const stare = czytaj(L_CZ, null);
+    if (stare && !(lista && lista.length)) {
+      if (czPracuje) return alert('Zmiana czasu wysyłki właśnie leci w tej karcie – zobacz panel.');
+      const ile = Math.min(stare.i, stare.lista.length) + '/' + stare.lista.length;
+      if (confirm('Jest niedokończona zmiana czasu wysyłki (' + ile + ') – pewnie przerwana.\n\nOK = dokończ od ' + ile + '\nAnuluj = wyczyść i zacznij od nowa')) {
+        log('🚚 wznawiam niedokończone: ' + ile); rysujPanel(); return czasBieg();
+      }
+      localStorage.removeItem(L_CZ); localStorage.removeItem('sndCzasStart'); log('🚚 wyczyszczone niedokończone zadanie'); rysujPanel();
+    }
+    if (!naStronie('/list_integrations.php')) { localStorage.setItem('sndCzasStart', '1'); log('🚚 przechodzę na listę integracji…'); idz('/list_integrations.php'); return; }
+    if (!await czekajNaFunkcje('openIntegrationSettings')) return alert('Nie wczytała się lista integracji');
+    await czekaj(1000);
+    let L = (lista && lista.length) ? lista : kontaAllegro();
+    if (wyb.hurtownia) {
+      const konta = historia().filter(x => nn(x.hurtownia) === nn(wyb.hurtownia)).map(x => nn(x.sklep)).filter(Boolean);
+      L = L.filter(x => konta.some(n => nn(x.sklep).includes(n) || n.includes(nn(x.sklep))));
+      if (!L.length) return alert('Nie widzę na liście integracji Allegro żadnego konta hurtowni ' + wyb.hurtownia + '.\nCzas zapisałem w danych hurtowni – nowe sklepy dostaną go od razu.');
+    }
+    if (!L.length) return alert('Nie widzę żadnej integracji Allegro na liście');
+    if (!confirm('Ustawić czas wysyłki „' + czasTekst(wyb.czas) + '” w integracjach Allegro: ' + L.length
+      + (wyb.hurtownia ? ' (hurtownia ' + wyb.hurtownia + ')' : '') + '\n\n' + L.map(x => x.sklep).join(', ').slice(0, 400)
+      + '\n\nGdzie już jest ten czas – nic nie rusza. Nic innego w ustawieniach się nie zmienia.\nStrony nie przełączaj w trakcie.')) return;
+    pisz(L_CZ, { lista: L, i: 0, czas: wyb.czas, hurtownia: wyb.hurtownia || '', wyniki: [], start: Date.now(), host: location.host });
+    log('🚚 START: ' + L.length + ' integracji → ' + czasTekst(wyb.czas));
+    rysujPanel(); czasBieg();
+  }
+
+  let czPracuje = false;
+  async function czasBieg() {
+    if (czPracuje) return; czPracuje = true; bezOkienek();
+    try {
+      if (!await czekajNaFunkcje('openIntegrationSettings')) { log('🚚 nie wczytała się lista integracji – odśwież stronę'); return; }
+      await czekaj(1500);
+      for (;;) {
+        const j = czytaj(L_CZ, null); if (!j) return;
+        if (j.stop || j.i >= j.lista.length) break;
+        const it = j.lista[j.i];
+        let wyn;
+        try { wyn = await czasJednej(it, j.czas); } catch (e) { wyn = { stan: 'blad', info: 'błąd: ' + (e && e.message || e) }; }
+        const j2 = czytaj(L_CZ, null); if (!j2) return;
+        j2.wyniki.push({ ...it, ...wyn }); j2.i++; pisz(L_CZ, j2);
+        log('🚚 ' + (wyn.stan === 'zmienione' ? '✔' : wyn.stan === 'blad' ? '❌' : '·') + ' ' + it.sklep + ' – ' + (wyn.info || wyn.stan));
+        rysujPanel();
+      }
+      const j = czytaj(L_CZ, null); if (!j) return;
+      await zamknijModal();
+      pisz(L_CZ_W, { ...j, koniec: Date.now() }); localStorage.removeItem(L_CZ);
+      const ile = st => j.wyniki.filter(w => w.stan === st).length;
+      log('🚚 KONIEC: zmienione ' + ile('zmienione') + ', już było ' + ile('juz') + ', błędy ' + ile('blad') + (j.stop ? ' (zatrzymane)' : ''));
+      powiadom('Czas wysyłki – koniec', 'zmienione ' + ile('zmienione') + ', już było ' + ile('juz') + ', błędy ' + ile('blad'), ile('blad') ? 4 : 3);
+      rysujPanel(); oknoCzasWynik();
+    } finally { czPracuje = false; }
+  }
+
+  async function czasJednej(it, czas) {
+    const otworz = async () => {
+      await zamknijModal(); await czekaj(500);
+      W.openIntegrationSettings('allegro', it.id);
+      if (!await czekajNa(() => document.getElementById('gallery_images_sort'), 30000)) return null;
+      await czekaj(1500);
+      const l = document.querySelector('a[href="#' + CZ_TAB + '"]'); if (l) l.click();
+      const pane = await czekajNa(() => { const p = document.getElementById(CZ_TAB); return p && p.querySelector('[id="' + CZ_POLE + '"]') ? p : null; }, 30000);
+      await czekaj(1000);
+      return pane;
+    };
+    let pane = await otworz();
+    if (!pane) { await zamknijModal(); return { stan: 'blad', info: 'nie otworzyła się zakładka „Wystawianie i oferty”' }; }
+    const el = pane.querySelector('[id="' + CZ_POLE + '"]');
+    const txt = czasTekst(czas);
+    const op = opcja(el, txt) || opcja(el, '~' + txt);   // gdy Base/Allegro ma np. „do 24 godzin”
+    if (!op) {
+      const jest = [...el.options].map(x => x.textContent.trim()).filter(Boolean);
+      await zamknijModal();
+      return { stan: 'blad', info: 'brak opcji „' + txt + '” (są: ' + jest.slice(0, 5).join(' | ') + (jest.length > 5 ? ' …' : '') + ')' };
+    }
+    const bylo = ((el.selectedOptions[0] || {}).textContent || '').trim();
+    if (el.value === op.value) { await zamknijModal(); return { stan: 'juz', info: 'już było ' + (bylo || txt) }; }
+    ustawSelect(el, op.value); await czekaj(500);
+    const zap = pane.querySelector('.btn_form_save') || [...pane.querySelectorAll('button, input[type=submit], input[type=button], a.btn')].find(x => /^\s*Zapisz\s*$/i.test(x.textContent || x.value));
+    if (!zap) { await zamknijModal(); return { stan: 'blad', info: 'brak przycisku Zapisz' }; }
+    zap.click(); await czekaj(4000);
+    pane = await otworz();
+    const po = pane && pane.querySelector('[id="' + CZ_POLE + '"]');
+    const terazTxt = po && po.selectedOptions[0] ? po.selectedOptions[0].textContent.trim() : '(brak)';
+    await zamknijModal();
+    return norm(terazTxt).startsWith(norm(txt))
+      ? { stan: 'zmienione', info: (bylo || 'puste') + ' → ' + terazTxt }
+      : { stan: 'blad', info: 'po zapisie jest „' + terazTxt + '”' };
+  }
+
+  function oknoCzasWynik() {
+    const j = czytaj(L_CZ_W, null); if (!j) return alert('Brak wyniku');
+    document.querySelectorAll('.snd-cz-okno').forEach(x => x.remove());
+    const kol = { zmienione: ['✅', 'zmienione', '#7ee2a8'], juz: ['✔', 'już było', '#90caf9'], blad: ['❌', 'błąd', '#ff8a87'] };
+    const ile = st => j.wyniki.filter(w => w.stan === st).length;
+    const reszta = j.lista.length - j.wyniki.length;
+    const o = nakladka(`<div style="font-size:17px;font-weight:bold;margin-bottom:6px">🚚 Czas wysyłki → ${esc(czasTekst(j.czas))}${j.hurtownia ? ' · ' + esc(j.hurtownia) : ''}</div>
+      <div style="margin-bottom:10px;font-size:13px">zmienione: <b>${ile('zmienione')}</b> · już było: <b>${ile('juz')}</b> · błędy: <b style="color:#ff8a87">${ile('blad')}</b>${reszta > 0 ? ' · nieruszone: <b>' + reszta + '</b>' : ''}</div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">${j.wyniki.map(w => `<tr><td style="padding:2px 6px">${(kol[w.stan] || ['·', w.stan, '#fff'])[0]}</td><td style="padding:2px 6px;color:${(kol[w.stan] || ['', '', '#fff'])[2]}">${esc(w.sklep)}</td><td style="padding:2px 6px;opacity:.85">${esc(w.info || (kol[w.stan] || ['', w.stan])[1])}</td></tr>`).join('')}</table>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        ${ile('blad') ? `<button id="cz-powtorz" style="${przycisk('#ef6c00')}">🔁 Powtórz błędy (${ile('blad')})</button>` : ''}
+        <button id="cz-zamknij" style="${przycisk('#555')}">Zamknij</button></div>`);
+    o.classList.add('snd-cz-okno');
+    o.querySelector('#cz-zamknij').onclick = () => o.remove();
+    const p = o.querySelector('#cz-powtorz');
+    if (p) p.onclick = () => { const l = j.wyniki.filter(w => w.stan === 'blad').map(w => ({ id: w.id, sklep: w.sklep })); localStorage.removeItem(L_CZ); pisz(L_CZ_WYB, { hurtownia: j.hurtownia, czas: j.czas }); o.remove(); startCzas(l); };
   }
 
   function oknoHurtownie() {
@@ -1936,5 +2102,9 @@
   if (stZap && naStronie('/list_integrations.php') && (!stZap.host || stZap.host === location.host)) setTimeout(stanBieg, 2500);
   else if (stZap && stZap.host && stZap.host !== location.host) log('0️⃣ niedokończone sprawdzanie stanu jest z ' + stZap.host + ' – tutaj nie wznawiam');
   else if (localStorage.getItem('sndStanStart') && naStronie('/list_integrations.php')) { localStorage.removeItem('sndStanStart'); setTimeout(() => startStan(), 2500); }
+  const czZap = czytaj(L_CZ, null);
+  if (czZap && naStronie('/list_integrations.php') && (!czZap.host || czZap.host === location.host)) setTimeout(czasBieg, 2500);
+  else if (czZap && czZap.host && czZap.host !== location.host) log('🚚 niedokończona zmiana czasu wysyłki jest z ' + czZap.host + ' – tutaj nie wznawiam');
+  else if (localStorage.getItem('sndCzasStart') && naStronie('/list_integrations.php')) { localStorage.removeItem('sndCzasStart'); setTimeout(() => startCzas(), 2500); }
   if (zad() && !zad().pauza) setTimeout(silnik, 2500);
 })();
