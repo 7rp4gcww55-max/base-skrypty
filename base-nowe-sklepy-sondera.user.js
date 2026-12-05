@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.03
+// @version      1.04
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -98,7 +98,7 @@
   const wzorNazwy = () => (localStorage.getItem(L_WZOR) || WZOR_DOM).trim() || WZOR_DOM;
   const reMarka = () => marka().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // dopóki sklep nie ma własnej nazwy (etykieta MARKA-nr), w nazwie nie ma {SKLEP} – zostaje HURT PRZE-nr MARKA
-  const bezNazwySklepu = s => !s || !s.sklep || new RegExp('^' + reMarka() + '[-\\s]*\\d+$', 'i').test(String(s.sklep).trim());
+  const bezNazwySklepu = s => !s || !s.sklep || new RegExp('^(?:PRZE|' + reMarka() + ')[-\\s]*\\d+$', 'i').test(String(s.sklep).trim());
   const sklepTekst = s => bezNazwySklepu(s) ? '' : String(s.sklep).trim();
   const nazwaDomyslna = (h, s) => wzorNazwy()
     .replace(/\{HURT(?:OWNIA)?\}/gi, String(h).toUpperCase())
@@ -453,9 +453,9 @@
       o.querySelectorAll('#pa-tab [data-g]').forEach(e => e.onchange = () => {
         const g = grupy[+e.dataset.g], w = g.wiersze[+e.dataset.i], p = e.dataset.p;
         if (p === 'nazwa') { const v = e.value.trim(); if (!v || v === nazwaDomyslna(g.hurt, w)) delete w.nazwa; else w.nazwa = v; return rysuj(); }
-        if (p === 'sklepNazwa') { const v = e.value.trim(); w.sklep = v || (marka() + '-' + w.nr); return rysuj(); }
+        if (p === 'sklepNazwa') { const v = e.value.trim(); w.sklep = v || ('PRZE-' + w.nr); return rysuj(); }
         w[p] = p === 'mnoznik' ? e.value.replace(',', '.') : p === 'czas' ? e.value : p === 'zdjecie' ? zN(e.value) : +e.value;
-        if (p === 'nr' && bezNazwySklepu(w)) w.sklep = marka() + '-' + w.nr;
+        if (p === 'nr' && bezNazwySklepu(w)) w.sklep = 'PRZE-' + w.nr;
         rysuj();
       });
       const bl = [];
@@ -479,9 +479,9 @@
         const hist = historia().filter(x => nn(x.hurtownia) === nn(h));
         let n = hist.reduce((m, x) => Math.max(m, +x.nr || 0), 0);
         const etyk = [];
-        for (let i = 0; i < ile; i++) { n++; let e = marka() + '-' + n; while (hist.some(x => nn(x.sklep) === nn(e)) || etyk.some(y => nn(y) === nn(e))) { n++; e = marka() + '-' + n; } etyk.push(e); }
+        for (let i = 0; i < ile; i++) { n++; let e = 'PRZE-' + n; while (hist.some(x => nn(x.sklep) === nn(e)) || etyk.some(y => nn(y) === nn(e))) { n++; e = 'PRZE-' + n; } etyk.push(e); }
         const w = zaproponuj(h, etyk, {});
-        w.forEach((x, i) => { if (!hist.some(y => nn(y.sklep) === nn(marka() + '-' + x.nr))) x.sklep = marka() + '-' + x.nr; else x.sklep = etyk[i]; });
+        w.forEach((x, i) => { if (!hist.some(y => nn(y.sklep) === nn('PRZE-' + x.nr))) x.sklep = 'PRZE-' + x.nr; else x.sklep = etyk[i]; });
         return { hurt: h, wiersze: w };
       });
       rysuj();
@@ -559,7 +559,7 @@
     };
     const istniejace = () => {
       const lista = historia().filter(x => nn(x.hurtownia) === nn(hSel.value)).sort((a, b) => (+a.nr || 0) - (+b.nr || 0));
-      o.querySelector('#n-ist').innerHTML = lista.length ? lista.map(x => `<label style="display:block"><input type="checkbox" class="n-ist" value="${esc(x.sklep)}"> ${+x.nr ? 'PRZE-' + x.nr : '(bez nr)'} ${esc(x.sklep)}${x.mnoznik ? ' <span style="opacity:.6">×' + (+x.mnoznik).toFixed(2) + '/' + zTxt(x.zdjecie) + '</span>' : ''}</label>`).join('') : '<span style="opacity:.6">brak</span>';
+      o.querySelector('#n-ist').innerHTML = lista.length ? lista.map(x => `<label style="display:block"><input type="checkbox" class="n-ist" value="${esc(x.sklep)}"> ${+x.nr ? 'PRZE-' + x.nr : '(bez nr)'} ${esc(bezNazwySklepu(x) ? '' : x.sklep)}${x.mnoznik ? ' <span style="opacity:.6">×' + (+x.mnoznik).toFixed(2) + '/' + zTxt(x.zdjecie) + '</span>' : ''}</label>`).join('') : '<span style="opacity:.6">brak</span>';
     };
     hSel.onchange = () => { info(); istniejace(); }; info(); istniejace();
     podepnijMarke(o, () => { if (wiersze.length) rysuj(); });
@@ -638,7 +638,7 @@
       if (!lista.length) return alert('Wpisz sklepy: Sklep [nr] mnożnik zdjęcie');
       const zle = lista.filter(x => !(x.mnoznik > 0) || !zOk(x.zdjecie));
       if (zle.length) return alert('Brak mnożnika albo zdjęcia przy: ' + zle.map(x => x.sklep).join(', ') + '\nFormat: Sklep [nr] mnożnik zdjęcie, np. ProfiPrzemysl 1 1.45 3 (zdjęcie może być ODW)');
-      if (!confirm('Dopisać do bazy (' + k + '):\n' + lista.map(x => (x.nr ? 'PRZE-' + x.nr + ' ' : '') + x.sklep + '  ×' + x.mnoznik.toFixed(2) + '  zdj.' + zTxt(x.zdjecie)).join('\n'))) return;
+      if (!confirm('Dopisać do bazy (' + k + '):\n' + lista.map(x => (x.nr ? 'PRZE-' + x.nr + ' ' : '') + (bezNazwySklepu(x) ? '' : x.sklep) + '  ×' + x.mnoznik.toFixed(2) + '  zdj.' + zTxt(x.zdjecie)).join('\n'))) return;
       const hist = historia();
       for (const x of lista) {
         const i = hist.findIndex(y => nn(y.sklep) === nn(x.sklep));
@@ -851,6 +851,18 @@
     const p = o.querySelector('#cz-powtorz');
     if (p) p.onclick = () => { const l = j.wyniki.filter(w => w.stan === 'blad').map(w => ({ id: w.id, sklep: w.sklep })); localStorage.removeItem(L_CZ); pisz(L_CZ_WYB, { hurtownia: j.hurtownia, czas: j.czas }); o.remove(); startCzas(l); };
   }
+
+  // stare etykiety typu „SONDERA-3” (bez nazwy sklepu) → „PRZE-3”
+  (function migrEtykiety() {
+    if (localStorage.getItem('sndMigrEtykiety')) return;
+    const h = czytaj(L_HIST, null);
+    if (h && h.length) {
+      let zm = 0;
+      for (const x of h) { const m = String(x.sklep || '').trim().match(new RegExp('^' + reMarka() + '[-\\s]*(\\d+)$', 'i')); if (m) { x.sklep = 'PRZE-' + (x.nr || m[1]); zm++; } }
+      if (zm) { pisz(L_HIST, h); console.log('[NoweSklepy] etykiety bez nazwy sklepu → PRZE-nr:', zm); }
+    }
+    localStorage.setItem('sndMigrEtykiety', '1');
+  })();
 
   function oknoHurtownie() {
     const H = hurtownie();
