@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.04
+// @version      1.05
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -858,7 +858,12 @@
     const h = czytaj(L_HIST, null);
     if (h && h.length) {
       let zm = 0;
-      for (const x of h) { const m = String(x.sklep || '').trim().match(new RegExp('^' + reMarka() + '[-\\s]*(\\d+)$', 'i')); if (m) { x.sklep = 'PRZE-' + (x.nr || m[1]); zm++; } }
+      for (const x of h) {
+        const m = String(x.sklep || '').trim().match(new RegExp('^' + reMarka() + '[-\\s]*(\\d+)$', 'i'));
+        if (m) { x.sklep = 'PRZE-' + (x.nr || m[1]); zm++; }
+        // zapisana nazwa typu „VILDE PRZE-1 SONDERA 1” → „VILDE PRZE-1 SONDERA”
+        if (x.nazwa) { const n = String(x.nazwa).trim().match(new RegExp('^(.*' + reMarka() + ')[-\\s]+\\d+$', 'i')); if (n) { x.nazwa = n[1].trim(); zm++; } }
+      }
       if (zm) { pisz(L_HIST, h); console.log('[NoweSklepy] etykiety bez nazwy sklepu → PRZE-nr:', zm); }
     }
     localStorage.setItem('sndMigrEtykiety', '1');
