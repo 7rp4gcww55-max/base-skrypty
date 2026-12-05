@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.05
+// @version      1.06
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -559,7 +559,7 @@
     };
     const istniejace = () => {
       const lista = historia().filter(x => nn(x.hurtownia) === nn(hSel.value)).sort((a, b) => (+a.nr || 0) - (+b.nr || 0));
-      o.querySelector('#n-ist').innerHTML = lista.length ? lista.map(x => `<label style="display:block"><input type="checkbox" class="n-ist" value="${esc(x.sklep)}"> ${+x.nr ? 'PRZE-' + x.nr : '(bez nr)'} ${esc(bezNazwySklepu(x) ? '' : x.sklep)}${x.mnoznik ? ' <span style="opacity:.6">×' + (+x.mnoznik).toFixed(2) + '/' + zTxt(x.zdjecie) + '</span>' : ''}</label>`).join('') : '<span style="opacity:.6">brak</span>';
+      o.querySelector('#n-ist').innerHTML = lista.length ? lista.map(x => `<label style="display:block"><input type="checkbox" class="n-ist" value="${esc(x.sklep)}"> ${+x.nr ? 'PRZE-' + x.nr : '(bez nr)'} ${esc(bezNazwySklepu(x) ? marka() : x.sklep)}${x.mnoznik ? ' <span style="opacity:.6">×' + (+x.mnoznik).toFixed(2) + '/' + zTxt(x.zdjecie) + '</span>' : ''}</label>`).join('') : '<span style="opacity:.6">brak</span>';
     };
     hSel.onchange = () => { info(); istniejace(); }; info(); istniejace();
     podepnijMarke(o, () => { if (wiersze.length) rysuj(); });
@@ -638,7 +638,7 @@
       if (!lista.length) return alert('Wpisz sklepy: Sklep [nr] mnożnik zdjęcie');
       const zle = lista.filter(x => !(x.mnoznik > 0) || !zOk(x.zdjecie));
       if (zle.length) return alert('Brak mnożnika albo zdjęcia przy: ' + zle.map(x => x.sklep).join(', ') + '\nFormat: Sklep [nr] mnożnik zdjęcie, np. ProfiPrzemysl 1 1.45 3 (zdjęcie może być ODW)');
-      if (!confirm('Dopisać do bazy (' + k + '):\n' + lista.map(x => (x.nr ? 'PRZE-' + x.nr + ' ' : '') + (bezNazwySklepu(x) ? '' : x.sklep) + '  ×' + x.mnoznik.toFixed(2) + '  zdj.' + zTxt(x.zdjecie)).join('\n'))) return;
+      if (!confirm('Dopisać do bazy (' + k + '):\n' + lista.map(x => (x.nr ? 'PRZE-' + x.nr + ' ' : '') + (bezNazwySklepu(x) ? marka() : x.sklep) + '  ×' + x.mnoznik.toFixed(2) + '  zdj.' + zTxt(x.zdjecie)).join('\n'))) return;
       const hist = historia();
       for (const x of lista) {
         const i = hist.findIndex(y => nn(y.sklep) === nn(x.sklep));
