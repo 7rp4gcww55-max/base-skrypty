@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.07
+// @version      1.08
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -884,6 +884,9 @@
     const o = nakladka(`<div style="font-size:17px;font-weight:bold;margin-bottom:4px">🏢 Dane nadawcy – ${esc(marka())}</div>
       <div style="font-size:12px;opacity:.8;margin-bottom:10px">Te dane skrypt wpisuje w integracjach „Wysyłam z Allegro” w sekcji <b>Nadawca</b>. Dane odbioru paczki (Zamówienie kuriera) biorą się z hurtowni i tu się nie zmieniają.</div>
       ${NADAWCA_POLA.map(([id, et]) => `<div style="margin-bottom:6px">${et}<br><input data-n="${id}" value="${esc(N[id] || '')}" style="${pole};width:340px"></div>`).join('')}
+      <div style="margin-bottom:6px">Województwo (lokalizacja oferty na Allegro)<br><input data-n="voivodeship" value="${esc(N.voivodeship || 'wielkopolskie')}" style="${pole};width:340px"></div>
+      <div style="margin-bottom:6px">Kraj (lokalizacja oferty na Allegro)<br><input data-n="country" value="${esc(N.country || 'Polska')}" style="${pole};width:340px"></div>
+      <div style="font-size:12px;opacity:.8">Miasto i kod pocztowy wchodzą też do „Lokalizacja i format ofert” w integracji Allegro.</div>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
         <button id="nd-anuluj" style="${przycisk('#555')}">Anuluj</button>
         <button id="nd-zapisz" style="${przycisk('#2e7d32')}">💾 Zapisz</button>
@@ -914,9 +917,17 @@
     if (!naStronie('/list_integrations.php')) { localStorage.setItem('sndNadawcaStart', '1'); log('🏢 przechodzę na listę integracji…'); idz('/list_integrations.php'); return; }
     if (!await czekajNaFunkcje('openIntegrationSettings')) return alert('Nie wczytała się lista integracji');
     await czekaj(1000);
-    const L = (lista && lista.length) ? lista : wszystkieWza().filter(w => nn(w.nazwa).includes(nn(marka())));
-    if (!L.length) return alert('Nie widzę żadnej integracji „Wysyłam z Allegro” z nazwą ' + marka());
-    if (!confirm('Wpisać dane nadawcy „' + N.sender_name + '” w integracjach „Wysyłam z Allegro”: ' + L.length + '\n\n' + L.map(x => x.nazwa).join('\n').slice(0, 500) + '\n\nZmienia TYLKO sekcję Nadawca. Dane odbioru paczki (hurtownia) zostają.\nStrony nie przełączaj w trakcie.')) return;
+    let L;
+    if (lista && lista.length) L = lista;
+    else {
+      const wza = wszystkieWza().filter(w => nn(w.nazwa).includes(nn(marka()))).map(w => ({ typ: 'wza', id: w.id, nazwa: w.nazwa }));
+      const moje = historia().map(x => nn(x.sklep)).filter(n => n && !/^prze-?\d+$/.test(n));
+      const alg = kontaAllegro().filter(a => moje.includes(nn(a.sklep))).map(a => ({ typ: 'allegro', id: a.id, nazwa: a.sklep }));
+      L = [...wza, ...alg];
+    }
+    if (!L.length) return alert('Nie widzę integracji „Wysyłam z Allegro” z nazwą ' + marka() + ' ani kont Allegro z historii tej bazy');
+    const ileW = L.filter(x => x.typ !== 'allegro').length, ileA = L.length - ileW;
+    if (!confirm('Wpisać dane „' + N.sender_name + '”:\n· Wysyłam z Allegro (sekcja Nadawca): ' + ileW + '\n· Konta Allegro (miasto, kod, województwo, kraj): ' + ileA + '\n\n' + L.map(x => (x.typ === 'allegro' ? '[Allegro] ' : '[WzA] ') + x.nazwa).join('\n').slice(0, 500) + '\n\nDane odbioru paczki (hurtownia) zostają bez zmian.\nStrony nie przełączaj w trakcie.')) return;
     pisz(L_ND, { lista: L, i: 0, dane: N, wyniki: [], start: Date.now(), host: location.host });
     log('🏢 START: ' + L.length + ' integracji → ' + N.sender_name);
     rysujPanel(); nadBieg();
@@ -936,7 +947,7 @@
         try { wyn = await nadJednej(it, j.dane); } catch (e) { wyn = { stan: 'blad', info: 'błąd: ' + (e && e.message || e) }; }
         const j2 = czytaj(L_ND, null); if (!j2) return;
         j2.wyniki.push({ ...it, ...wyn }); j2.i++; pisz(L_ND, j2);
-        log('🏢 ' + (wyn.stan === 'zmienione' ? '✔' : wyn.stan === 'blad' ? '❌' : '·') + ' ' + it.nazwa + ' – ' + (wyn.info || wyn.stan));
+        log('🏢 ' + (wyn.stan === 'zmienione' ? '✔' : wyn.stan === 'blad' ? '❌' : '·') + ' ' + (it.typ === 'allegro' ? '[Allegro] ' : '[WzA] ') + it.nazwa + ' – ' + (wyn.info || wyn.stan));
         rysujPanel();
       }
       const j = czytaj(L_ND, null); if (!j) return;
@@ -949,7 +960,41 @@
     } finally { ndPracuje = false; }
   }
 
+  const sekLok = N => ({ nazwa: 'Lokalizacja', tab: 'account_modal_options', kotwica: 'gallery_images_sort',
+    wybory: { country_code: N.country || 'Polska', voivodeship_code: N.voivodeship || 'wielkopolskie' },
+    pola: { city: N.sender_city || '', postcode: N.sender_zipcode || '' } });
+
+  async function nadJednejAllegro(it, N) {
+    if (!N.sender_city || !N.sender_zipcode) return { stan: 'blad', info: 'brak miasta lub kodu w danych nadawcy' };
+    const sk = sekLok(N);
+    const otworz = async () => {
+      await zamknijModal(); await czekaj(500);
+      W.openIntegrationSettings('allegro', it.id);
+      if (!await czekajNa(() => document.getElementById('gallery_images_sort'), 30000)) return false;
+      await czekaj(2000);
+      const l = document.querySelector('a[href="#' + sk.tab + '"]'); if (l) l.click();
+      await czekajNa(() => { const p = document.getElementById(sk.tab); return p && p.querySelector('[id="' + sk.kotwica + '"]'); }, 30000);
+      await czekaj(1200); return true;
+    };
+    if (!await otworz()) { await zamknijModal(); return { stan: 'blad', info: 'nie otworzyły się ustawienia konta Allegro' }; }
+    const przed = sekcjaWStronie(sk, true);
+    if (!przed.zle.length && !przed.bledy.length) { await zamknijModal(); return { stan: 'juz', info: 'lokalizacja już ustawiona' }; }
+    const r = sekcjaWStronie(sk, false);
+    await czekaj(800); sekcjaWStronie({ ...sk, wybory: {} }, false);
+    await czekaj(500);
+    const b = document.getElementById(sk.tab) && document.getElementById(sk.tab).querySelector('.btn_form_save');
+    if (!b) { await zamknijModal(); return { stan: 'blad', info: 'brak przycisku Zapisz' + (r.bledy.length ? ' (' + r.bledy.join('; ') + ')' : '') }; }
+    b.click(); await czekaj(3500);
+    if (!await otworz()) { await zamknijModal(); return { stan: 'blad', info: 'nie udało się sprawdzić po zapisie' }; }
+    const po = sekcjaWStronie(sk, true);
+    await zamknijModal();
+    return (po.zle.length || po.bledy.length)
+      ? { stan: 'blad', info: [...po.zle, ...po.bledy].join('; ').slice(0, 160) }
+      : { stan: 'zmienione', info: 'lokalizacja: ' + (N.sender_city || '') + ' ' + (N.sender_zipcode || '') + ', ' + (N.voivodeship || 'wielkopolskie') };
+  }
+
   async function nadJednej(it, N) {
+    if (it.typ === 'allegro') return nadJednejAllegro(it, N);
     const otworz = async () => {
       await zamknijModal(); await czekaj(500);
       W.openIntegrationSettings('allegrokurier', it.id);
@@ -986,14 +1031,14 @@
     const ile = st => j.wyniki.filter(w => w.stan === st).length;
     const o = nakladka(`<div style="font-size:17px;font-weight:bold;margin-bottom:6px">🏢 Dane nadawcy → ${esc((j.dane || {}).sender_name || '')}</div>
       <div style="margin-bottom:10px;font-size:13px">poprawione: <b>${ile('zmienione')}</b> · już było: <b>${ile('juz')}</b> · błędy: <b style="color:#ff8a87">${ile('blad')}</b></div>
-      <table style="width:100%;border-collapse:collapse;font-size:13px">${j.wyniki.map(w => `<tr><td style="padding:2px 6px">${(kol[w.stan] || ['·', '#fff'])[0]}</td><td style="padding:2px 6px;color:${(kol[w.stan] || ['', '#fff'])[1]}">${esc(w.nazwa)}</td><td style="padding:2px 6px;opacity:.85">${esc(w.info || w.stan)}</td></tr>`).join('')}</table>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">${j.wyniki.map(w => `<tr><td style="padding:2px 6px">${(kol[w.stan] || ['·', '#fff'])[0]}</td><td style="padding:2px 6px;color:${(kol[w.stan] || ['', '#fff'])[1]}">${w.typ === 'allegro' ? '<span style="opacity:.6">[Allegro]</span> ' : ''}${esc(w.nazwa)}</td><td style="padding:2px 6px;opacity:.85">${esc(w.info || w.stan)}</td></tr>`).join('')}</table>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
         ${ile('blad') ? `<button id="nd-powtorz" style="${przycisk('#ef6c00')}">🔁 Powtórz błędy (${ile('blad')})</button>` : ''}
         <button id="nd-zamknij" style="${przycisk('#555')}">Zamknij</button></div>`);
     o.classList.add('snd-nd-okno');
     o.querySelector('#nd-zamknij').onclick = () => o.remove();
     const p = o.querySelector('#nd-powtorz');
-    if (p) p.onclick = () => { const l = j.wyniki.filter(w => w.stan === 'blad').map(w => ({ id: w.id, nazwa: w.nazwa })); localStorage.removeItem(L_ND); o.remove(); startNadawca(l); };
+    if (p) p.onclick = () => { const l = j.wyniki.filter(w => w.stan === 'blad').map(w => ({ typ: w.typ, id: w.id, nazwa: w.nazwa })); localStorage.removeItem(L_ND); o.remove(); startNadawca(l); };
   }
 
   function oknoHurtownie() {
@@ -1215,9 +1260,9 @@
         forwarding_invoice: 'Tak, przekazuj automatycznie faktury od razu po utworzeniu', invoice_forwarding_options: 'Przekazuj fakturę zawsze' } },
       { nazwa: 'Wystawianie i oferty', tab: 'account_modal_options', kotwica: 'gallery_images_sort', wybory: {
         gallery_images_sort: sortZdjec(s.zdjecie), gallery_images_use: 'Wstaw tylko pierwsze zdjęcie', title_auto_trim: 'Tak',
-        handling_time: czasTekst(s.czas || h.czasWysylki), invoice_options: 'Faktura VAT', country_code: 'Polska', voivodeship_code: 'wielkopolskie', link_theme: 'OFERTY NOWY EAN',
+        handling_time: czasTekst(s.czas || h.czasWysylki), invoice_options: 'Faktura VAT', country_code: (nadawca() || {}).country || 'Polska', voivodeship_code: (nadawca() || {}).voivodeship || 'wielkopolskie', link_theme: 'OFERTY NOWY EAN',
         ...(BEZPIECZENSTWO ? { safety_information_type: 'Dodaj tekst' } : {}) },
-        pola: { city: 'POZNAŃ', postcode: '60-195', ...(MNOZNIK_CENY ? { price_mult: s.mnoznik } : {}), ...(BEZPIECZENSTWO ? { safety_information_extra_text: BEZPIECZENSTWO } : {}) } },
+        pola: { city: (nadawca() || {}).sender_city || '', postcode: (nadawca() || {}).sender_zipcode || '', ...(MNOZNIK_CENY ? { price_mult: s.mnoznik } : {}), ...(BEZPIECZENSTWO ? { safety_information_extra_text: BEZPIECZENSTWO } : {}) } },
       { nazwa: 'Zwroty', tab: 'account_modal_returns', kotwica: 'download_returns', wybory: { download_returns: 'Pobieraj zwroty' } },
       { nazwa: 'Statusy zamówień', tab: 'account_modal_statuses', kotwica: 'orders_status_link', wybory: Object.assign({ orders_status_link: 'Tak' }, Object.fromEntries(Object.entries(STATUSY).map(([id, t]) => ['orders_status_link_data_' + id, t]))) },
       { nazwa: 'Ceny', tab: 'account_modal_sync_prices', kotwica: 'sync_prices_5', radio: ['sync_prices_5'], wybory: { if_zero: 'Zakończ ofertę', if_lower: 'Zmniejsz cenę w ofercie', if_bigger: 'Zwiększ cenę w ofercie do wysokości ceny w magazynie' }, pola: { end_limit_day: '4000' } },
@@ -1248,6 +1293,7 @@
     return { bledy, zle };
   }
   KROK.allegro = async (z, s) => {
+    if (!nadawca()) return 'brak danych nadawcy – uzupełnij 🏢 w panelu (miasto i kod idą też do lokalizacji oferty)';
     if (!await czekajNaFunkcje('openIntegrationSettings')) return 'nie wczytała się lista integracji';
     await czekaj(1500);
     const a = kontaAllegro().find(k => nn(k.sklep) === nn(s.sklep));
