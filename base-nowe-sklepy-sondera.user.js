@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.06
+// @version      1.07
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -38,7 +38,10 @@
   const W = (typeof unsafeWindow !== 'undefined' && unsafeWindow) || window;
 
   const DOMYSLNE = {"h": {"MOLOS": {"magazyn": "MOLOS V2", "import": "hurtownia", "zrodlo": "Hurtownia MOLOS V2", "kurier": {"osoba": "MOLOS", "firma": "MOLOS sp. z o.o.", "ulica": "Świerkowa 52", "kod": "05-850", "miasto": "Wieruchów", "telefon": "+48606480359", "email": "biuro@molos.com.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false}, "F-TOYS": {"magazyn": "F-Toys", "import": "hurtownia", "zrodlo": "Hurtownia F-Toys", "kurier": {"osoba": "Plug & Play sp. z o.o.", "firma": "Plug & Play sp. z o.o.", "ulica": "Warszawska 4", "kod": "96-515", "miasto": "Seroki-Parcela", "telefon": "+48791996677", "email": "ftoys@ftoys.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": true, "uzyte": [{"sklep": "F-STORE-CK", "mnoznik": 1.26, "zdjecie": 2}, {"sklep": "LITTLEMISS", "mnoznik": 1.91, "zdjecie": 3}, {"sklep": "PRZE 3 (bez nazwy)", "mnoznik": 1.21, "zdjecie": 4}, {"sklep": "PRZE 4 (bez nazwy)", "mnoznik": 2.21, "zdjecie": 5}, {"sklep": "PRZE 5 (bez nazwy)", "mnoznik": 2.38, "zdjecie": 6}, {"sklep": "PRZE 6 (bez nazwy)", "mnoznik": 3.5, "zdjecie": 7}, {"sklep": "PRZE 7 (bez nazwy)", "mnoznik": 1.44, "zdjecie": 2}, {"sklep": "PRZE 8 (bez nazwy)", "mnoznik": 1.45, "zdjecie": 8}, {"sklep": "TENEMONT VelveaShop", "mnoznik": 1.45, "zdjecie": 5}, {"sklep": "TENEMONT RubyNightPL", "mnoznik": 1.35, "zdjecie": 2}, {"sklep": "TENEMONT DiscretoPL", "mnoznik": 2.31, "zdjecie": 3}], "maxZdjecie": 8}, "PRZEMYSŁOWA": {"magazyn": "Hurtownia Przemysłowa", "import": "baseconnect", "zrodlo": "Hurtownia Przemysłowa", "kurier": {"osoba": "Global Service Group Paweł Kapustka", "firma": "Global Service Group Paweł Kapustka", "ulica": "Giżycka 2", "kod": "65-548", "miasto": "Zielona Góra", "telefon": "+48683817000", "email": "kontakt@hurtowniaprzemyslowa.pl"}, "aliasy": ["PRZEMYSLOWA", "HURTOWNIA PRZEMYSŁOWA"], "czasWysylki": "48h", "zawszePaczkomat": false, "uzyte": [{"sklep": "PRZE 2 (bez nazwy)", "mnoznik": 1.41, "zdjecie": 2}, {"sklep": "PRZE 3 (bez nazwy)", "mnoznik": 1.91, "zdjecie": 3}, {"sklep": "WarsztatMaster", "mnoznik": 2.21, "zdjecie": 4}, {"sklep": "Gorzuch", "mnoznik": 2.51, "zdjecie": 5}, {"sklep": "InspektorGadzet", "mnoznik": 1.69, "zdjecie": 6}, {"sklep": "SzybkiStore", "mnoznik": 2.94, "zdjecie": 7}, {"sklep": "AutoSklep", "mnoznik": 1.21, "zdjecie": 8}, {"sklep": "FachowaRobota", "mnoznik": 3.54, "zdjecie": 9}, {"sklep": "maystersztyk", "mnoznik": 1.35, "zdjecie": 10}, {"sklep": "MyslowaHurt", "mnoznik": 1.55, "zdjecie": 11}, {"sklep": "IndustPro", "mnoznik": 1.3, "zdjecie": 2}, {"sklep": "MagazynTechniki", "mnoznik": 1.25, "zdjecie": 3}, {"sklep": "StalMarket PL", "mnoznik": 1.85, "zdjecie": 4}, {"sklep": "HalaSprzetu", "mnoznik": 1.75, "zdjecie": 5}, {"sklep": "ProfiPrzemysl", "mnoznik": 1.1, "zdjecie": 6}], "maxZdjecie": 11}, "LEAN": {"magazyn": "LEAN TOYS", "import": "hurtownia", "zrodlo": "Hurtownia LEAN TOYS", "kurier": {"osoba": "Magazyn LeanToys", "firma": "F.H. LEAN", "ulica": "Obrońców Poczty Gdańskiej 95", "kod": "42-400", "miasto": "Zawiercie", "telefon": "+48884877700", "email": "zamowienia@leantoys.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": [{"sklep": "LEAN-1", "mnoznik": 1.51, "zdjecie": 3}, {"sklep": "LEAN-3", "mnoznik": 1.74, "zdjecie": 4}, {"sklep": "LEAN-4", "mnoznik": 1.93, "zdjecie": 5}, {"sklep": "LEAN-5", "mnoznik": 1.21, "zdjecie": 6}, {"sklep": "TENEMONT KlockoweCentrum", "mnoznik": 1.33, "zdjecie": 2}, {"sklep": "TENEMONT PlacZabawPL", "mnoznik": 1.86, "zdjecie": 2}, {"sklep": "TENEMONT MisiowyKacik", "mnoznik": 1.12, "zdjecie": 3}, {"sklep": "TENEMONT ToyBazarPL", "mnoznik": 1.4, "zdjecie": 4}, {"sklep": "TENEMONT KreatywnyMaluch", "mnoznik": 1.62, "zdjecie": 5}, {"sklep": "TENEMONT ZabawkiTuTek", "mnoznik": 1.68, "zdjecie": 6}, {"sklep": "TENEMONT BajkowyStore", "mnoznik": 1.27, "zdjecie": 5}, {"sklep": "TENEMONT RadosnaJutka", "mnoznik": 1.06, "zdjecie": 4}, {"sklep": "TENEMONT MalyWacus", "mnoznik": 1.8, "zdjecie": 7}, {"sklep": "TENEMONT ZabawkoLandios", "mnoznik": 1.99, "zdjecie": 8}], "maxZdjecie": 11, "maxMnoznik": 1.99}, "VILDE": {"magazyn": "Vilde", "import": "baseconnect", "zrodlo": "Vilde", "kurier": {"osoba": "Grupa Orion Sp. z o.o.", "firma": "Grupa Orion Sp. z o.o.", "ulica": "Wiejska 49", "kod": "41-253", "miasto": "Czeladź", "telefon": "+48322014082", "email": "info@vilde.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": [{"sklep": "stolipol", "mnoznik": 1.64, "zdjecie": 4}, {"sklep": "BengerV", "mnoznik": 1.31, "zdjecie": 5}, {"sklep": "milan", "mnoznik": 1.86, "zdjecie": 6}, {"sklep": "PierwszaPotrzeba", "mnoznik": 2.12, "zdjecie": 2}, {"sklep": "NaszSklepik", "mnoznik": 2.43, "zdjecie": 7}, {"sklep": "Nelior", "mnoznik": 2.81, "zdjecie": 8}, {"sklep": "KubkiGarnki", "mnoznik": 1.75, "zdjecie": 9}, {"sklep": "sususklep", "mnoznik": 1.21, "zdjecie": 10}, {"sklep": "gosposiav", "mnoznik": 1.5, "zdjecie": 11}, {"sklep": "TENEMONT DomowyKlimat", "mnoznik": 1.4, "zdjecie": 3}, {"sklep": "TENEMONT HomeStylPL", "mnoznik": 1.57, "zdjecie": 7}, {"sklep": "TENEMONT KuchniaDeco", "mnoznik": 1.98, "zdjecie": 10}, {"sklep": "TENEMONT WnetrzaPlus", "mnoznik": 2.27, "zdjecie": 5}, {"sklep": "TENEMONT CozyDom", "mnoznik": 1.15, "zdjecie": 8}, {"sklep": "TENEMONT PorzadekWDomuPL", "mnoznik": 2.62, "zdjecie": 9}], "maxZdjecie": 11}, "JUMI": {"magazyn": "JUMI", "import": "baseconnect", "zrodlo": "JUMI", "kurier": {"osoba": "JUMI", "firma": "JUMI", "ulica": "Myśliwska 34A", "kod": "95-200", "miasto": "Pabianice", "telefon": "+48422254800", "email": "Info@jumi.com.pl"}, "aliasy": [], "czasWysylki": "48h", "zawszePaczkomat": false, "uzyte": [{"sklep": "SwiateczneCudo", "mnoznik": 1.21, "zdjecie": 2}, {"sklep": "OzdobyPLskie", "mnoznik": 1.34, "zdjecie": 3}], "maxZdjecie": 6}, "GERMAN": {"warunkiNazwa": "AH GERMAN", "magazyn": "GERMAN HURT", "import": "baseconnect", "zrodlo": "GERMAN HURT", "kurier": {"osoba": "GERMAN Sp. z o.o.", "firma": "GERMAN Sp. z o.o.", "ulica": "Kwiatów Polnych 11", "kod": "22-400", "miasto": "Zamość", "telefon": "+48500564777", "email": "sklep@german.com.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": [{"sklep": "mocny sprzet", "mnoznik": 1.56, "zdjecie": 2}, {"sklep": "PRZE 1 (bez nazwy)", "mnoznik": 1.74, "zdjecie": 3}, {"sklep": "PRZE 2 (bez nazwy)", "mnoznik": 1.64, "zdjecie": 4}, {"sklep": "PRZE 3 (bez nazwy)", "mnoznik": 1.51, "zdjecie": 2}, {"sklep": "PRZE 4 (bez nazwy)", "mnoznik": 1.41, "zdjecie": 5}, {"sklep": "PRZE 5 (bez nazwy)", "mnoznik": 1.81, "zdjecie": 6}], "maxZdjecie": 6}, "K2": {"magazyn": "K2distribution", "import": "baseconnect", "zrodlo": "K2distribution", "kurier": {"osoba": "Magazyn K2distribution", "firma": "Magazyn K2distribution", "ulica": "H. Sienkiewicza 46 / D12", "kod": "41-800", "miasto": "Zabrze", "telefon": "+48885777091", "email": "b2b@k2distribution.eu"}, "aliasy": [], "czasWysylki": "3d", "zawszePaczkomat": false}, "ERO HUR": {"magazyn": "EroHurtownia.pl", "import": "baseconnect", "zrodlo": "EroHurtownia.pl", "kurier": {"osoba": "HOLDING Sp. z o.o.", "firma": "HOLDING Sp. z o.o.", "ulica": "Świeradowska 47", "kod": "02-662", "miasto": "Warszawa", "telefon": "+48223905858", "email": "biuro@holdinghandlowy.pl"}, "aliasy": ["ERO HURT", "ERO HURTOWNIA", "EROHURT", "HOLDING"], "czasWysylki": "24h", "zawszePaczkomat": true, "uzyte": [{"sklep": "SexyShop", "mnoznik": 2.12, "zdjecie": 2}, {"sklep": "MILAN", "mnoznik": 1.54, "zdjecie": 3}, {"sklep": "CNOTKA", "mnoznik": 2.58, "zdjecie": 4}, {"sklep": "SKLEPkusisz", "mnoznik": 3.14, "zdjecie": 5}, {"sklep": "SEXISHOP", "mnoznik": 3.61, "zdjecie": 6}, {"sklep": "Yourespecial", "mnoznik": 4.15, "zdjecie": 7}, {"sklep": "SekretnaAlkowa", "mnoznik": 1.8, "zdjecie": 5}], "maxZdjecie": 7}, "BIO KOMINKI": {"magazyn": "Bio Kominki", "import": "baseconnect", "zrodlo": "Bio Kominki", "kurier": {"osoba": "BIO KOMINKI GTM", "firma": "BIO KOMINKI GTM", "ulica": "DWORCOWA 56", "kod": "76-004", "miasto": "Sianów", "telefon": "+48570980028", "email": "producent@biokominkigmt.pl"}, "aliasy": ["BIOKOMINKI"], "czasWysylki": "24h", "zawszePaczkomat": false}, "FURNITEX": {"magazyn": "FURNITEX", "import": "baseconnect", "zrodlo": "FURNITEX", "kurier": {"osoba": "Radosław Roszak", "firma": "FURNITEX Radosław Roszak & Adrian Roszak", "ulica": "Przemysłowa 85", "kod": "62-510", "miasto": "Konin", "telefon": "+48608357848", "email": "adrian.roszak@furnitex.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false}, "ERO PLACE": {"warunkiNazwa": "AH EROPLACE", "magazyn": "BaseLinker Connect Eroplace.pl", "import": "baseconnect", "zrodlo": "BaseLinker Connect Eroplace.pl", "kurier": {"osoba": "ERO PLACE 2.0", "firma": "ERO PLACE 2.0", "ulica": "ul. Brzezina 18", "kod": "44-177", "miasto": "Chudów", "telefon": "+48669230967", "email": "hurtownia@eroplace.pl"}, "aliasy": [], "czasWysylki": "3d", "zawszePaczkomat": true, "uzyte": [{"sklep": "EroKropka0", "mnoznik": 1.21, "zdjecie": 2}, {"sklep": "SleepGary", "mnoznik": 1.34, "zdjecie": 3}, {"sklep": "PRZE-1 (bez nazwy)", "mnoznik": 1.45, "zdjecie": 4}], "maxZdjecie": 6}, "EROTIZO": {"magazyn": "Erotizo", "zrodlo": "Hurtownia Erotizo", "import": "hurtownia", "aliasy": ["EROTIZO.PL"], "kurier": {"osoba": "EROTIZO.PL", "firma": "EROTIZO.PL", "ulica": "Energetyków 23a lok. 94b", "kod": "20-468", "miasto": "Lublin", "telefon": "", "email": "kontakt@erotizo.pl"}, "czasWysylki": "3d", "zawszePaczkomat": true}, "STAVIORI": {"magazyn": "Staviori", "zrodlo": "Staviori", "import": "baseconnect", "aliasy": [], "kurier": {"osoba": "STAVIORI", "firma": "STAVIORI", "ulica": "Jeleniogórska 16", "kod": "60-179", "miasto": "POZNAŃ", "telefon": "+48500744070", "email": "b2b@staviori.pl"}, "czasWysylki": "24h", "zawszePaczkomat": false}, "HOME DESIGN": {"magazyn": "Home Design", "zrodlo": "Home Design", "import": "baseconnect", "aliasy": [], "kurier": {"osoba": "Home Design Sylwia Stefańska Sp.k", "firma": "Home Design Sylwia Stefańska Sp.k", "ulica": "Piłsudskiego 72", "kod": "10-450", "miasto": "Olsztyn", "telefon": "+48223574246", "email": "sklep@ubieramy-meble.pl"}, "czasWysylki": "24h", "zawszePaczkomat": false}, "SKLEP TECHNICZNY": {"magazyn": "Skleptechniczny", "zrodlo": "Skleptechniczny", "import": "baseconnect", "aliasy": ["KASTOR", "SKLEPTECHNICZNY"], "kurier": {"osoba": "FIRMA KASTOR WACŁAW WIECHA", "firma": "FIRMA KASTOR WACŁAW WIECHA", "ulica": "Solidarności 10", "kod": "32-800", "miasto": "Brzeska", "telefon": "+48668010255", "email": "skleptechniczny@skleptechniczny.pl"}, "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": [{"sklep": "GaGIsklep", "mnoznik": 1.23, "zdjecie": 4}, {"sklep": "MILAN", "mnoznik": 1.39, "zdjecie": 3}, {"sklep": "MILAN (PRZE 4)", "mnoznik": 1.58, "zdjecie": 2}, {"sklep": "Zaopatrzalna", "mnoznik": 1.95, "zdjecie": 5}, {"sklep": "Techniczna sprawa", "mnoznik": 2.02, "zdjecie": 6}, {"sklep": "DobryFach", "mnoznik": 2.05, "zdjecie": 7}, {"sklep": "PRZE 8 (bez nazwy)", "mnoznik": 1.8, "zdjecie": 8}], "maxZdjecie": 8}, "BISANTI": {"magazyn": "HURT BISANTI", "import": "baseconnect", "zrodlo": "BISANTI", "kurier": {"osoba": "PHU GERMAN", "firma": "PHU GERMAN", "ulica": "Bielska 103", "kod": "43-400", "miasto": "Cieszyn", "telefon": "+48577033555", "email": "info@bisanti.pl"}, "aliasy": ["BIZANTI", "BISANTI"], "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": []}}, "hist": []};
-  const NADAWCA = { sender_name: 'TENEMONT SP. Z O.O.', sender_person: 'TENEMONT SP. Z O.O.', sender_address: 'Jana Brzechwy 2', sender_zipcode: '60-195', sender_city: 'POZNAŃ', sender_phone: '+48885777091', sender_email: 'tenemontsklep@gmail.com' };
+  // dane nadawcy tej firmy – do uzupełnienia w panelu (🏢), NIE są brane z Tenemontu
+  const NADAWCA_POLA = [['sender_name', 'Nazwa firmy'], ['sender_person', 'Osoba kontaktowa'], ['sender_address', 'Adres (ulica i nr)'], ['sender_zipcode', 'Kod pocztowy'], ['sender_city', 'Miasto'], ['sender_phone', 'Telefon'], ['sender_email', 'E-mail']];
+  const L_NAD = 'sndNadawca';
+  const nadawca = () => { const n = czytaj(L_NAD, null); return n && n.sender_name ? n : null; };
   const WZA_WYBORY = { sender_country_code: 'Polska', pickup_country_code: 'Polska', printout_type: 'PDF', printout_format: 'A6', package_description: 'Login kupującego', reference_number: 'ID zamówienia',
     clean_reference_number: 'Tak', trim_long_address: 'Utnij powyżej limitu znaków dla danego przewoźnika', package_type: 'Paczka',
     cod_amount_type: 'Przyjmij kwotę zamówienia wraz z kosztami wysyłki (domyślnie)', insurance_amount_type: 'Stała wartość ubezpieczenia z pola poniżej', insurance_amount_type_cod: 'Stała wartość ubezpieczenia z pola poniżej' };
@@ -244,6 +247,7 @@
     const zmMc = czytaj(L_MC, null);
     const zmSt = czytaj(L_ST, null);
     const zmCz = czytaj(L_CZ, null);
+    const zmNd = czytaj(L_ND, null);
     const ost = !z && czytaj(L_OST, null);
     const kol = czytaj(L_KOL, []);
     if (ost) { const r = wynik(ost); stan = 'gotowy · ostatnio ' + ost.hurtownia + ': ' + r.ok + '/' + r.wszystkie + ' ✔' + (r.zle ? ' · <span style="color:#ff8a87">' + r.zle + ' nie przeszło</span>' : '') + (ost.zatrzymane ? ' (zatrzymane)' : ''); }
@@ -251,7 +255,7 @@
     const l = czytaj(L_LOG, []);
     panel.innerHTML = `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
       <b id="snd-uchwyt" title="Przeciągnij, żeby przesunąć · 2× klik = wróć na miejsce" style="margin-right:auto;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none">⠿ 🟣 ${esc(marka())} – nowe sklepy</b>
-      ${btn('snd-nowe', '+ Nowe', '#2e7d32')}${btn('snd-partia', '🏗 Partia', '#6a1b9a')}${btn('snd-hurt', '🏭', '#455a64')}${btn('snd-osoba', '👤', '#5d4037')}${btn('snd-pobier', '⏱ 1 min', '#00695c')}${btn('snd-adres', '📍', '#1565c0')}${btn('snd-mnoznik', '💰', '#827717')}${btn('snd-stan', '0️⃣', '#4527a0')}${btn('snd-czas', '🚚', '#00838f')}${/allegro_link_parameters/.test(location.pathname) ? btn('snd-zrzut', '🔎', '#6a1b9a') : ''}${z ? btn('snd-pauza', z.pauza ? '▶' : '⏸', '#ef6c00') + btn('snd-stop', '⏹ Stop', '#c62828') : ''}${btn('snd-log', logOtwarty ? '▾' : '▸', '#37474f')}</div>
+      ${btn('snd-nowe', '+ Nowe', '#2e7d32')}${btn('snd-partia', '🏗 Partia', '#6a1b9a')}${btn('snd-hurt', '🏭', '#455a64')}${btn('snd-osoba', '👤', '#5d4037')}${btn('snd-pobier', '⏱ 1 min', '#00695c')}${btn('snd-adres', '📍', '#1565c0')}${btn('snd-mnoznik', '💰', '#827717')}${btn('snd-stan', '0️⃣', '#4527a0')}${btn('snd-czas', '🚚', '#00838f')}${btn('snd-nad', '🏢', '#00695c')}${/allegro_link_parameters/.test(location.pathname) ? btn('snd-zrzut', '🔎', '#6a1b9a') : ''}${z ? btn('snd-pauza', z.pauza ? '▶' : '⏸', '#ef6c00') + btn('snd-stop', '⏹ Stop', '#c62828') : ''}${btn('snd-log', logOtwarty ? '▾' : '▸', '#37474f')}</div>
       <div style="margin-top:5px;opacity:.9;word-break:break-word">${stan}</div>
       ${kol.length ? '<div style="margin-top:5px;padding:5px;background:#4a148c;border-radius:6px">🏗 Kolejka: ' + kol.length + ' hurtowni – ' + esc(kol.map(x => x.hurtownia).join(', ').slice(0, 70)) + ' ' + btn('snd-kol-stop', '🧹', '#c62828') + '</div>' : ''}
       ${zmOs ? '<div style="margin-top:5px;padding:5px;background:#3e2723;border-radius:6px">👤 Osoba kontaktowa WzA: ' + Math.min(zmOs.i, zmOs.lista.length) + '/' + zmOs.lista.length + (zmOs.lista[zmOs.i] ? ' · teraz: ' + esc(zmOs.lista[zmOs.i].nazwa.slice(0, 40)) : '') + ' ' + btn('snd-osoba-stop', '⏹', '#c62828') + '</div>' : ''}
@@ -260,6 +264,7 @@
       ${zmMc ? '<div style="margin-top:5px;padding:5px;background:#33691e;border-radius:6px">💰 Mnożnik ceny: ' + Math.min(zmMc.i, zmMc.lista.length) + '/' + zmMc.lista.length + (zmMc.lista[zmMc.i] ? ' · teraz: ' + esc(String(zmMc.lista[zmMc.i].sklep).slice(0, 40)) : '') + ' ' + btn('snd-mnoznik-stop', '⏹', '#c62828') + '</div>' : ''}
       ${zmSt ? '<div style="margin-top:5px;padding:5px;background:#311b92;border-radius:6px">0️⃣ Zakończ ofertę przy stanie: ' + Math.min(zmSt.i, zmSt.lista.length) + '/' + zmSt.lista.length + (zmSt.lista[zmSt.i] ? ' · teraz: ' + esc(String(zmSt.lista[zmSt.i].sklep).slice(0, 40)) : '') + ' ' + btn('snd-stan-stop', '⏹', '#c62828') + '</div>' : ''}
       ${zmCz ? '<div style="margin-top:5px;padding:5px;background:#004d56;border-radius:6px">🚚 Czas wysyłki → ' + esc(czasTekst(zmCz.czas)) + ': ' + Math.min(zmCz.i, zmCz.lista.length) + '/' + zmCz.lista.length + (zmCz.lista[zmCz.i] ? ' · teraz: ' + esc(String(zmCz.lista[zmCz.i].sklep).slice(0, 40)) : '') + ' ' + btn('snd-czas-stop', '⏹', '#c62828') + '</div>' : ''}
+      ${zmNd ? '<div style="margin-top:5px;padding:5px;background:#00463f;border-radius:6px">🏢 Dane nadawcy: ' + Math.min(zmNd.i, zmNd.lista.length) + '/' + zmNd.lista.length + (zmNd.lista[zmNd.i] ? ' · teraz: ' + esc(String(zmNd.lista[zmNd.i].nazwa).slice(0, 40)) : '') + ' ' + btn('snd-nad-stop', '⏹', '#c62828') + '</div>' : ''}
       ${ost ? '<div style="margin-top:5px;display:flex;gap:5px">' + btn('snd-pods', '📋 Podsumowanie', '#1565c0') + (wynik(ost).zle ? btn('snd-powt', '🔁 Powtórz nieudane', '#6a1b9a') : '') + '</div>' : ''}
       ${z ? '<div style="opacity:.6;font-size:11px;margin-top:3px">' + krokiZad(z).map((k, i) => (i + 1) + '=' + OPIS[k]).join(' · ') + '</div>' : ''}
       ${z ? '<div style="margin-top:5px;max-height:120px;overflow:auto">' + z.sklepy.map(s => '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + s.sklep + ' ' + krokiZad(z).map(k => s.ok[k] === true ? '✅' : s.ok[k] ? '❌' : '·').join('') + '</div>').join('') + '</div>' : ''}
@@ -281,6 +286,8 @@
     const st = panel.querySelector('#snd-stan-stop'); if (st) st.onclick = () => { const j = czytaj(L_ST, null); if (j) { j.stop = true; pisz(L_ST, j); log('0️⃣ zatrzymuję sprawdzanie stanu…'); } };
     panel.querySelector('#snd-czas').onclick = () => { const w = czytaj(L_CZ_W, null); if (w && !czytaj(L_CZ, null) && confirm('Pokazać wynik ostatniej zmiany czasu wysyłki?\n(Anuluj = ustaw na nowo)')) return oknoCzasWynik(); oknoCzas(); };
     const cz = panel.querySelector('#snd-czas-stop'); if (cz) cz.onclick = () => { const j = czytaj(L_CZ, null); if (j) { j.stop = true; pisz(L_CZ, j); log('🚚 zatrzymuję zmianę czasu wysyłki…'); } };
+    panel.querySelector('#snd-nad').onclick = () => { const w = czytaj(L_ND_W, null); if (w && !czytaj(L_ND, null) && confirm('Pokazać wynik ostatniego poprawiania danych nadawcy?\n(Anuluj = otwórz dane nadawcy)')) return oknoNadawcaWynik(); oknoNadawca(); };
+    const nd = panel.querySelector('#snd-nad-stop'); if (nd) nd.onclick = () => { const j = czytaj(L_ND, null); if (j) { j.stop = true; pisz(L_ND, j); log('🏢 zatrzymuję poprawianie nadawcy…'); } };
     panel.querySelector('#snd-log').onclick = () => { logOtwarty = !logOtwarty; rysujPanel(); };
     const pd = panel.querySelector('#snd-pods'); if (pd) pd.onclick = () => oknoPodsumowanie();
     const pw = panel.querySelector('#snd-powt'); if (pw) pw.onclick = () => powtorz(czytaj(L_OST, null), 'nieudane');
@@ -869,6 +876,126 @@
     localStorage.setItem('sndMigrEtykiety', '1');
   })();
 
+  // ---------- 🏢 NADAWCA: dane firmy w integracjach „Wysyłam z Allegro” ----------
+  const L_ND = 'sndNadawcaFix', L_ND_W = 'sndNadawcaFixWynik';
+
+  function oknoNadawca() {
+    const N = czytaj(L_NAD, {});
+    const o = nakladka(`<div style="font-size:17px;font-weight:bold;margin-bottom:4px">🏢 Dane nadawcy – ${esc(marka())}</div>
+      <div style="font-size:12px;opacity:.8;margin-bottom:10px">Te dane skrypt wpisuje w integracjach „Wysyłam z Allegro” w sekcji <b>Nadawca</b>. Dane odbioru paczki (Zamówienie kuriera) biorą się z hurtowni i tu się nie zmieniają.</div>
+      ${NADAWCA_POLA.map(([id, et]) => `<div style="margin-bottom:6px">${et}<br><input data-n="${id}" value="${esc(N[id] || '')}" style="${pole};width:340px"></div>`).join('')}
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        <button id="nd-anuluj" style="${przycisk('#555')}">Anuluj</button>
+        <button id="nd-zapisz" style="${przycisk('#2e7d32')}">💾 Zapisz</button>
+        <button id="nd-fix" style="${przycisk('#00695c')}">🏢 Popraw istniejące integracje</button></div>`);
+    const zapisz = () => {
+      const N2 = {}; o.querySelectorAll('[data-n]').forEach(e => N2[e.dataset.n] = e.value.trim());
+      if (!N2.sender_name) { alert('Podaj przynajmniej nazwę firmy'); return null; }
+      if (N2.sender_phone) N2.sender_phone = telefon(N2.sender_phone);
+      if (!N2.sender_person) N2.sender_person = N2.sender_name;
+      pisz(L_NAD, N2); log('🏢 dane nadawcy zapisane: ' + N2.sender_name); return N2;
+    };
+    o.querySelector('#nd-anuluj').onclick = () => o.remove();
+    o.querySelector('#nd-zapisz').onclick = () => { if (zapisz()) { o.remove(); rysujPanel(); } };
+    o.querySelector('#nd-fix').onclick = () => { if (!zapisz()) return; o.remove(); startNadawca(); };
+  }
+
+  async function startNadawca(lista) {
+    const N = nadawca(); if (!N) return oknoNadawca();
+    if (zad()) return alert('Najpierw niech skończy zadanie Nowe sklepy (albo je zatrzymaj).');
+    if (czytaj(L_OS, null) || czytaj(L_PB, null) || czytaj(L_AD, null) || czytaj(L_MC, null) || czytaj(L_ST, null) || czytaj(L_CZ, null)) return alert('Trwa inne masowe zadanie – poczekaj, aż skończy.');
+    const stare = czytaj(L_ND, null);
+    if (stare && !(lista && lista.length)) {
+      if (ndPracuje) return alert('Poprawianie danych nadawcy właśnie leci w tej karcie – zobacz panel.');
+      const ile = Math.min(stare.i, stare.lista.length) + '/' + stare.lista.length;
+      if (confirm('Jest niedokończone poprawianie danych nadawcy (' + ile + ').\n\nOK = dokończ\nAnuluj = wyczyść i zacznij od nowa')) { log('🏢 wznawiam: ' + ile); rysujPanel(); return nadBieg(); }
+      localStorage.removeItem(L_ND); localStorage.removeItem('sndNadawcaStart'); rysujPanel();
+    }
+    if (!naStronie('/list_integrations.php')) { localStorage.setItem('sndNadawcaStart', '1'); log('🏢 przechodzę na listę integracji…'); idz('/list_integrations.php'); return; }
+    if (!await czekajNaFunkcje('openIntegrationSettings')) return alert('Nie wczytała się lista integracji');
+    await czekaj(1000);
+    const L = (lista && lista.length) ? lista : wszystkieWza().filter(w => nn(w.nazwa).includes(nn(marka())));
+    if (!L.length) return alert('Nie widzę żadnej integracji „Wysyłam z Allegro” z nazwą ' + marka());
+    if (!confirm('Wpisać dane nadawcy „' + N.sender_name + '” w integracjach „Wysyłam z Allegro”: ' + L.length + '\n\n' + L.map(x => x.nazwa).join('\n').slice(0, 500) + '\n\nZmienia TYLKO sekcję Nadawca. Dane odbioru paczki (hurtownia) zostają.\nStrony nie przełączaj w trakcie.')) return;
+    pisz(L_ND, { lista: L, i: 0, dane: N, wyniki: [], start: Date.now(), host: location.host });
+    log('🏢 START: ' + L.length + ' integracji → ' + N.sender_name);
+    rysujPanel(); nadBieg();
+  }
+
+  let ndPracuje = false;
+  async function nadBieg() {
+    if (ndPracuje) return; ndPracuje = true; bezOkienek();
+    try {
+      if (!await czekajNaFunkcje('openIntegrationSettings')) { log('🏢 nie wczytała się lista integracji – odśwież stronę'); return; }
+      await czekaj(1500);
+      for (;;) {
+        const j = czytaj(L_ND, null); if (!j) return;
+        if (j.stop || j.i >= j.lista.length) break;
+        const it = j.lista[j.i];
+        let wyn;
+        try { wyn = await nadJednej(it, j.dane); } catch (e) { wyn = { stan: 'blad', info: 'błąd: ' + (e && e.message || e) }; }
+        const j2 = czytaj(L_ND, null); if (!j2) return;
+        j2.wyniki.push({ ...it, ...wyn }); j2.i++; pisz(L_ND, j2);
+        log('🏢 ' + (wyn.stan === 'zmienione' ? '✔' : wyn.stan === 'blad' ? '❌' : '·') + ' ' + it.nazwa + ' – ' + (wyn.info || wyn.stan));
+        rysujPanel();
+      }
+      const j = czytaj(L_ND, null); if (!j) return;
+      await zamknijModal();
+      pisz(L_ND_W, { ...j, koniec: Date.now() }); localStorage.removeItem(L_ND);
+      const ile = st => j.wyniki.filter(w => w.stan === st).length;
+      log('🏢 KONIEC: poprawione ' + ile('zmienione') + ', już było ' + ile('juz') + ', błędy ' + ile('blad') + (j.stop ? ' (zatrzymane)' : ''));
+      powiadom('Dane nadawcy – koniec', 'poprawione ' + ile('zmienione') + ', już było ' + ile('juz') + ', błędy ' + ile('blad'), ile('blad') ? 4 : 3);
+      rysujPanel(); oknoNadawcaWynik();
+    } finally { ndPracuje = false; }
+  }
+
+  async function nadJednej(it, N) {
+    const otworz = async () => {
+      await zamknijModal(); await czekaj(500);
+      W.openIntegrationSettings('allegrokurier', it.id);
+      const f = await czekajNa(() => { const e = document.getElementById('sender_name'); return e && e.closest('form'); }, 30000);
+      await czekaj(1500); return f;
+    };
+    let f = await otworz();
+    if (!f) { await zamknijModal(); return { stan: 'blad', info: 'nie otworzyły się ustawienia integracji' }; }
+    const pane = f.closest('.tab-pane, [role=tabpanel]');
+    if (pane && pane.id) { const a = document.querySelector('a[href="#' + pane.id + '"], [data-target="#' + pane.id + '"], [data-bs-target="#' + pane.id + '"]'); if (a) { a.click(); await czekaj(700); } }
+    const zmiany = [];
+    for (const [id] of NADAWCA_POLA) {
+      const el = document.getElementById(id); if (!el || !N[id]) continue;
+      if (String(el.value).trim() === String(N[id]).trim()) continue;
+      zmiany.push((String(el.value).trim() || 'puste') + ' → ' + N[id]);
+      el.value = N[id]; zmien(el);
+    }
+    if (!zmiany.length) { await zamknijModal(); return { stan: 'juz', info: 'już były dane ' + N.sender_name }; }
+    const zap = [...f.querySelectorAll('button, input[type=submit], input[type=button], a.btn')].find(x => /^\s*Zapisz\s*$/i.test(x.textContent || x.value));
+    if (!zap) { await zamknijModal(); return { stan: 'blad', info: 'brak przycisku Zapisz' }; }
+    zap.click(); await czekaj(4000);
+    f = await otworz();
+    const zle = [];
+    if (f) { for (const [id, et] of NADAWCA_POLA) { const el = document.getElementById(id); if (!el || !N[id]) continue; if (norm(el.value) !== norm(N[id])) zle.push(et); } }
+    else zle.push('nie udało się sprawdzić');
+    await zamknijModal();
+    return zle.length ? { stan: 'blad', info: 'po zapisie nie zgadza się: ' + zle.join(', ') } : { stan: 'zmienione', info: zmiany.join(' · ').slice(0, 160) };
+  }
+
+  function oknoNadawcaWynik() {
+    const j = czytaj(L_ND_W, null); if (!j) return alert('Brak wyniku');
+    document.querySelectorAll('.snd-nd-okno').forEach(x => x.remove());
+    const kol = { zmienione: ['✅', '#7ee2a8'], juz: ['✔', '#90caf9'], blad: ['❌', '#ff8a87'] };
+    const ile = st => j.wyniki.filter(w => w.stan === st).length;
+    const o = nakladka(`<div style="font-size:17px;font-weight:bold;margin-bottom:6px">🏢 Dane nadawcy → ${esc((j.dane || {}).sender_name || '')}</div>
+      <div style="margin-bottom:10px;font-size:13px">poprawione: <b>${ile('zmienione')}</b> · już było: <b>${ile('juz')}</b> · błędy: <b style="color:#ff8a87">${ile('blad')}</b></div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">${j.wyniki.map(w => `<tr><td style="padding:2px 6px">${(kol[w.stan] || ['·', '#fff'])[0]}</td><td style="padding:2px 6px;color:${(kol[w.stan] || ['', '#fff'])[1]}">${esc(w.nazwa)}</td><td style="padding:2px 6px;opacity:.85">${esc(w.info || w.stan)}</td></tr>`).join('')}</table>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+        ${ile('blad') ? `<button id="nd-powtorz" style="${przycisk('#ef6c00')}">🔁 Powtórz błędy (${ile('blad')})</button>` : ''}
+        <button id="nd-zamknij" style="${przycisk('#555')}">Zamknij</button></div>`);
+    o.classList.add('snd-nd-okno');
+    o.querySelector('#nd-zamknij').onclick = () => o.remove();
+    const p = o.querySelector('#nd-powtorz');
+    if (p) p.onclick = () => { const l = j.wyniki.filter(w => w.stan === 'blad').map(w => ({ id: w.id, nazwa: w.nazwa })); localStorage.removeItem(L_ND); o.remove(); startNadawca(l); };
+  }
+
   function oknoHurtownie() {
     const H = hurtownie();
     const P = [['kurier', 'osoba', 'Imię i nazwisko', 150], ['kurier', 'firma', 'Firma', 160], ['kurier', 'ulica', 'Ulica', 140], ['kurier', 'kod', 'Kod', 65], ['kurier', 'miasto', 'Miasto', 100], ['kurier', 'telefon', 'Telefon', 110], ['kurier', 'email', 'E-mail', 160],
@@ -1043,8 +1170,9 @@
     await czekaj(1500);
     const w = znajdzWza(z, s); if (!w) return 'nie ma integracji Wysyłam z Allegro na liście';
     s.wzaId = w.id;
+    const N = nadawca(); if (!N) return 'brak danych nadawcy – uzupełnij 🏢 w panelu (nazwa firmy, adres, telefon, e-mail)';
     const h = hurtownie()[z.hurtownia], k = h.kurier || {};
-    const pola = Object.assign({}, NADAWCA, { pickup_name: k.osoba || k.firma, pickup_company: k.firma, pickup_street: k.ulica, pickup_zipcode: k.kod, pickup_city: k.miasto, pickup_phone: telefon(k.telefon), pickup_email: k.email }, WZA_LICZBY);
+    const pola = Object.assign({}, N, { pickup_name: k.osoba || k.firma, pickup_company: k.firma, pickup_street: k.ulica, pickup_zipcode: k.kod, pickup_city: k.miasto, pickup_phone: telefon(k.telefon), pickup_email: k.email }, WZA_LICZBY);
     const otworz = async () => { await zamknijModal(); W.openIntegrationSettings('allegrokurier', w.id); const ok = await czekajNa(() => { const e = document.getElementById('pickup_company'); return e && e.closest('form'); }, 30000); await czekaj(2000); return ok; };
     if (!await otworz()) return 'nie otworzyły się ustawienia integracji';
     const ids = [...Object.keys(pola), ...Object.keys(WZA_WYBORY), ...Object.keys(WZA_CHECK)];
@@ -1397,7 +1525,8 @@
   // =====================================================================
   // 👤 ZMIANA OSOBY KONTAKTOWEJ we wszystkich „Wysyłam z Allegro”: Marcel Teschner → TENEMONT SP. Z O.O.
   // =====================================================================
-  const OSOBA_Z = 'Marcel Teschner', OSOBA_NA = NADAWCA.sender_person;
+  const OSOBA_Z = 'Marcel Teschner';
+  const osobaNa = () => (nadawca() || {}).sender_person || '';
   function wszystkieWza() {
     const m = new Map();
     for (const del of document.querySelectorAll('[onclick*="allegrokurier"]')) {
@@ -1418,7 +1547,7 @@
     await czekaj(1000);
     lista = lista || wszystkieWza();
     if (!lista.length) return alert('Nie widzę żadnej integracji „Wysyłam z Allegro” na liście');
-    if (!confirm('Zmienić osobę kontaktową nadawcy w integracjach „Wysyłam z Allegro”: ' + lista.length + '\n\n„' + OSOBA_Z + '” → „' + OSOBA_NA + '”\n\nZmienia TYLKO tam, gdzie jest „' + OSOBA_Z + '”. Inne (np. PRIMKS) zostawia i pokaże w podsumowaniu.\nStrony nie przełączaj w trakcie.')) return;
+    if (!confirm('Zmienić osobę kontaktową nadawcy w integracjach „Wysyłam z Allegro”: ' + lista.length + '\n\n„' + OSOBA_Z + '” → „' + osobaNa() + '”\n\nZmienia TYLKO tam, gdzie jest „' + OSOBA_Z + '”. Inne (np. PRIMKS) zostawia i pokaże w podsumowaniu.\nStrony nie przełączaj w trakcie.')) return;
     pisz(L_OS, { lista, i: 0, wyniki: [], start: Date.now() });
     log('👤 START zmiany osoby kontaktowej: ' + lista.length + ' integracji');
     rysujPanel(); zmianaOsoby();
@@ -1460,11 +1589,11 @@
     let el = await otworz();
     if (!el) { await zamknijModal(); return { stan: 'blad', info: 'nie otworzyło się okno Wysyłam z Allegro (z polem osoby kontaktowej)' }; }
     const bylo = el.value.trim();
-    if (norm(bylo) === norm(OSOBA_NA)) { await zamknijModal(); return { stan: 'juz', info: 'już było ' + OSOBA_NA }; }
+    if (norm(bylo) === norm(osobaNa())) { await zamknijModal(); return { stan: 'juz', info: 'już było ' + osobaNa() }; }
     if (norm(bylo) !== norm(OSOBA_Z)) { await zamknijModal(); return { stan: 'inna', info: 'inna osoba: „' + bylo + '” – nie ruszam' }; }
     const pane = el.closest('.tab-pane, [role=tabpanel]');
     if (pane && pane.id && !widoczny(el)) { const a = oknoWza().querySelector('a[href="#' + pane.id + '"], [data-target="#' + pane.id + '"], [data-bs-target="#' + pane.id + '"]'); if (a) a.click(); await czekaj(700); }
-    el.value = OSOBA_NA; zmien(el);
+    el.value = osobaNa(); zmien(el);
     const f = el.closest('form');
     const zap = f && [...f.querySelectorAll('button, input[type=submit], input[type=button], a.btn')].find(x => /^\s*Zapisz\s*$/i.test(x.textContent || x.value));
     if (!zap) { await zamknijModal(); return { stan: 'blad', info: 'brak przycisku Zapisz' }; }
@@ -1472,7 +1601,7 @@
     el = await otworz();
     const teraz = el ? el.value.trim() : '(brak)';
     await zamknijModal();
-    return norm(teraz) === norm(OSOBA_NA) ? { stan: 'zmienione', info: OSOBA_Z + ' → ' + OSOBA_NA } : { stan: 'blad', info: 'po zapisie jest „' + teraz + '”' };
+    return norm(teraz) === norm(osobaNa()) ? { stan: 'zmienione', info: OSOBA_Z + ' → ' + osobaNa() } : { stan: 'blad', info: 'po zapisie jest „' + teraz + '”' };
   }
   function oknoOsobaWynik() {
     const j = czytaj(L_OS_W, null); if (!j) return alert('Brak wyniku');
@@ -2123,5 +2252,8 @@
   if (czZap && naStronie('/list_integrations.php') && (!czZap.host || czZap.host === location.host)) setTimeout(czasBieg, 2500);
   else if (czZap && czZap.host && czZap.host !== location.host) log('🚚 niedokończona zmiana czasu wysyłki jest z ' + czZap.host + ' – tutaj nie wznawiam');
   else if (localStorage.getItem('sndCzasStart') && naStronie('/list_integrations.php')) { localStorage.removeItem('sndCzasStart'); setTimeout(() => startCzas(), 2500); }
+  const ndZap = czytaj(L_ND, null);
+  if (ndZap && naStronie('/list_integrations.php') && (!ndZap.host || ndZap.host === location.host)) setTimeout(nadBieg, 2500);
+  else if (localStorage.getItem('sndNadawcaStart') && naStronie('/list_integrations.php')) { localStorage.removeItem('sndNadawcaStart'); setTimeout(() => startNadawca(), 2500); }
   if (zad() && !zad().pauza) setTimeout(silnik, 2500);
 })();
