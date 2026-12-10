@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.12.03-2
+// @version      2026.12.10-1
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -108,6 +108,9 @@
   // FILTRY w katalogu ustawiane przed każdą paczką (pola: stock = Stan, link_marketplace = Marketplace (oferta), star = Gwiazdka, filter_tags = Tagi)
   const FILTRY_PRZEROBKI = [[{ field: 'stock', op: '>=', val: '1' }]];
   const FILTRY_FINALNE = [[{ field: 'stock', op: '>=', val: '1' }, { field: 'link_marketplace', op: 'LIKE', val: 'any_marketplace_account' }]];
+  // ORYGINALNE (opcja w FINALNYCH): produkty bez przeróbki – jedyna różnica to filtr, czyli sam Stan ≥ 1
+  // (bez „Marketplace (oferta) zawiera dowolne konto”). Tagi, cennik i kroki (szablon UNIWERSALNY, Wyrób medyczny nie, Stan Nowy) jak w FINALNYCH.
+  const FILTRY_ORYGINALNE = [[{ field: 'stock', op: '>=', val: '1' }]];
 
   // FINALNE wystawiane grupami tagów – każda grupa ma swój cennik wysyłki (szukany po ostatnim słowie nazwy cennika).
   // Kolejność: najpierw cała grupa DUŻE, potem KURIER, potem PACZKOMAT. Inne tagi (np. MULTIPACZKA) nie są brane.
@@ -151,6 +154,10 @@
   const L_SESJA = 'autoSesja';
   const procesKlucz = () => (PROCESY[localStorage.getItem(L_PROCES)] ? localStorage.getItem(L_PROCES) : 'przerobki');
   const PROCES = PROCESY[procesKlucz()];
+  // ORYGINALNE – zaznaczane w ⚙️ Kroki, działa tylko w procesie FINALNE
+  const L_ORYG = 'autoOryginalne';
+  const oryginalne = () => procesKlucz() === 'finalne' && lsGet(L_ORYG) === '1';
+  const filtryProcesu = () => oryginalne() ? FILTRY_ORYGINALNE : PROCES.filtry;
   // bieżąca grupa tagów FINALNYCH ('wyl' = bez podziału na grupy)
   const L_GRUPA = 'autoGrupaFinalne';
   const grupaFinalne = () => {
@@ -631,13 +638,13 @@
   const bProces = btn('📂 ' + PROCES.nazwa, procesKlucz() === 'finalne' ? '#1565c0' : '#00838f', () => {
     if (pracuje) { alert('Najpierw zatrzymaj skrypt (⏸), potem zmień proces.'); return; }
     const nowy = procesKlucz() === 'finalne' ? 'przerobki' : 'finalne';
-    if (!confirm('Zmienić proces na ' + PROCESY[nowy].nazwa + '?\n\nPRZERÓBKI: niedopasowane → mapowania SKU → … → usunięcie mapowania EAN\nFINALNE: niedopasowane → szablon UNIWERSALNY → Wyrób medyczny nie → Stan Nowy → wystaw')) return;
+    if (!confirm('Zmienić proces na ' + PROCESY[nowy].nazwa + '?\n\nPRZERÓBKI: niedopasowane → mapowania SKU → … → usunięcie mapowania EAN\nFINALNE: niedopasowane → cennik → szablon UNIWERSALNY → Wyrób medyczny nie → Stan Nowy → wystaw\n(w FINALNYCH jest też opcja 🆕 ORYGINALNE w ⚙️ Kroki – te same kroki, filtr tylko Stan ≥ 1)')) return;
     localStorage.setItem(L_PROCES, nowy);
     lsDel(L_ETAP);
     location.reload();
   }, 'Który proces: PRZERÓBKI czy FINALNE (każdy ma swoje kroki i swój spis wysłanych)');
   bTel = btn('📱', '#455a64', () => pokazTelefon(), 'Powiadomienia i sterowanie z telefonu');
-  const bKroki = btn('⚙️ Kroki' + (procesKlucz() === 'przerobki' && lsGet('autoBezOferty') === '1' ? ' · 🔁 bez oferty' : '') + (lsGet('autoTylkoZEan') === '1' ? ' · 🏷 z EAN' : '') + (wykluczenia() ? ' · 🚫 bez błędnych' : '') + (lsGet('autoIgnorujBledy') === '1' ? ' · 🙈 mimo błędów' : ''), '#5d4037', () => pokazKroki(), 'Wybierz, które parametry ma robić (profile: ERO, PRZEMYSŁOWA…)');
+  const bKroki = btn('⚙️ Kroki' + (oryginalne() ? ' · 🆕 ORYGINALNE' : '') + (procesKlucz() === 'przerobki' && lsGet('autoBezOferty') === '1' ? ' · 🔁 bez oferty' : '') + (lsGet('autoTylkoZEan') === '1' ? ' · 🏷 z EAN' : '') + (wykluczenia() ? ' · 🚫 bez błędnych' : '') + (lsGet('autoIgnorujBledy') === '1' ? ' · 🙈 mimo błędów' : ''), '#5d4037', () => pokazKroki(), 'Wybierz, które parametry ma robić (profile: ERO, PRZEMYSŁOWA…)');
   const bLive = btn('📺', '#0277bd', pokazLive, 'Podgląd na żywo: co skrypt robi teraz, kroki, czasy i log (ze wszystkich kart)');
   const bKolejka = btn('🗂', '#00695c', () => pokazKolejke(), 'Kolejka katalogów: bot sam przechodzi z katalogu na katalog');
   panelUI.append(bProces, bKroki, bTryb, bRozmiar, bSpis, bRaport, bStaty, bLive, bTel, bKolejka);
@@ -711,7 +718,9 @@
       <div id="kr-lista"></div>
       <div style="background:#263445;border-radius:8px;padding:10px;margin-top:12px">
         <div style="font-weight:bold;margin-bottom:6px">🔎 Filtry katalogu (przy braniu paczki)</div>
-        <div style="font-size:12.5px;opacity:.8;margin-bottom:6px">Zawsze: Stan ≥ 1${procesKlucz() === 'finalne' ? ' i Marketplace (oferta) zawiera dowolne konto' : ''}.</div>
+        <div style="font-size:12.5px;opacity:.8;margin-bottom:6px">Zawsze: Stan ≥ 1${procesKlucz() === 'finalne' ? (oryginalne() ? ' (ORYGINALNE – bez Marketplace (oferta))' : ' i Marketplace (oferta) zawiera dowolne konto') : ''}.</div>
+        ${procesKlucz() === 'finalne' ? `<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="kr-oryg" ${lsGet(L_ORYG) === '1' ? 'checked' : ''} style="margin-top:3px">
+          <span><b>🆕 ORYGINALNE</b> (tylko FINALNE) – produkty bez przeróbki: filtr to <i>sam Stan ≥ 1</i>, bez „Marketplace (oferta) zawiera dowolne konto”. Reszta jak w finalnych: tagi grup (🏷 DUŻE / KURIER / PACZKOMAT) i ich cennik wysyłki, szablon UNIWERSALNY, Wyrób medyczny = nie, Stan = Nowy. Spis 📋 wspólny z finalnymi, więc nic nie poleci dwa razy.</span></label>` : ''}
         <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="kr-bezoferty" ${lsGet('autoBezOferty') === '1' ? 'checked' : ''} style="margin-top:3px">
           <span><b>PRZERÓBKI: Marketplace (oferta) NIE zawiera dowolnego konta</b> – bierze tylko produkty bez oferty, także te ze spisu (np. paczka, która się nie wystawiła). Każdy produkt najwyżej raz na katalog – błędne i niedopasowane nie wracają w kółko. Po naprawie odznacz.</span></label>
         <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:8px"><input type="checkbox" id="kr-zean" ${lsGet('autoTylkoZEan') === '1' ? 'checked' : ''} style="margin-top:3px">
@@ -878,6 +887,7 @@
       if ($('#kr-bezoferty').checked && lsGet('autoBezOferty') !== '1') wyczyscSpisyBezOferty();   // nowa runda naprawy
       lsSet('autoBezOferty', $('#kr-bezoferty').checked ? '1' : '0');
       lsSet('autoTylkoZEan', $('#kr-zean').checked ? '1' : '0');
+      if ($('#kr-oryg')) lsSet(L_ORYG, $('#kr-oryg').checked ? '1' : '0');
       lsSet('autoIgnorujBledy', $('#kr-ignorbledy').checked ? '1' : '0');
       lsSet(L_WYKL, $('#kr-wykl').checked ? '1' : '0');
       { const t = $('#kr-wykl-tag').value.trim(); if (t) lsSet(L_WYKL_TAG, t); }
@@ -936,7 +946,7 @@
       let oczek = null;
       try { oczek = JSON.parse(localStorage.getItem('autoPaczkaWToku') || 'null'); } catch {}
       const g = grupaFinalne();
-      return PRZEGLADARKA.ikona + ' ' + PRZEGLADARKA.nazwa + ' · ' + PROCES.nazwa + (g ? ' ' + g.nazwa : '') + (oczek && oczek.konto ? ' · ' + oczek.konto : '');
+      return PRZEGLADARKA.ikona + ' ' + PRZEGLADARKA.nazwa + ' · ' + PROCES.nazwa + (oryginalne() ? ' ORYGINALNE' : '') + (g ? ' ' + g.nazwa : '') + (oczek && oczek.konto ? ' · ' + oczek.konto : '');
     } catch { return PRZEGLADARKA.nazwa; }
   }
   async function powiadom(tytul, tresc, opcje = {}) {
@@ -4025,7 +4035,8 @@
     const rozmiary = [50, 100, 200, 300, 500, 1000];
     const rozmiar = rozmiary.find(r => r >= paczka()) || 1000;
     const grupa = grupaFinalne();
-    let filtry = grupa ? PROCES.filtry.map(g => g.concat([{ field: 'filter_tags', op: '=', tagi: grupa.tagi }])) : PROCES.filtry;
+    const bazowe = filtryProcesu();                  // ORYGINALNE: sam Stan ≥ 1 (bez Marketplace (oferta))
+    let filtry = grupa ? bazowe.map(g => g.concat([{ field: 'filter_tags', op: '=', tagi: grupa.tagi }])) : bazowe;
     // przeróbki „tylko bez oferty”: Marketplace (oferta) NIE zawiera dowolnego konta – bierze też to, co jest w spisie (np. paczki, które się nie wystawiły)
     const bezOferty = procesKlucz() === 'przerobki' && lsGet('autoBezOferty') === '1';
     if (bezOferty) filtry = filtry.map(g => g.concat([{ field: 'link_marketplace', op: 'NOT LIKE', val: 'any_marketplace_account' }]));
@@ -4042,7 +4053,7 @@
       ]));
     }
     if (await czekajNa(() => wierszeProduktow().length > 0, 60000) && !stop()) {
-      status('ustawiam filtry: ' + PROCES.nazwa + (grupa ? ' · grupa ' + grupa.nazwa + ' (' + grupa.tagi.join(', ') + ')' : '') + (zEan ? ' · tylko z EAN' : '') + (bezBlednych ? ' · bez błędnych i ' + tagWykl() : '') + '…');
+      status('ustawiam filtry: ' + PROCES.nazwa + (oryginalne() ? ' ORYGINALNE' : '') + (grupa ? ' · grupa ' + grupa.nazwa + ' (' + grupa.tagi.join(', ') + ')' : '') + (zEan ? ' · tylko z EAN' : '') + (bezBlednych ? ' · bez błędnych i ' + tagWykl() : '') + '…');
       const pierwszy = wierszeProduktow()[0]?.id;
       let r = await bazaBase('ustawFiltry', { filtry, rozmiar }, 180000);
       if ((r.blad || !r.wynik || !r.wynik.ok) && !(r.wynik && r.wynik.brakTagow)) {   // Base czasem nie doczytał jeszcze list filtrów – druga próba
