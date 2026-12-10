@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.08
+// @version      1.09
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -40,7 +40,8 @@
   const DOMYSLNE = {"h": {"MOLOS": {"magazyn": "MOLOS V2", "import": "hurtownia", "zrodlo": "Hurtownia MOLOS V2", "kurier": {"osoba": "MOLOS", "firma": "MOLOS sp. z o.o.", "ulica": "Świerkowa 52", "kod": "05-850", "miasto": "Wieruchów", "telefon": "+48606480359", "email": "biuro@molos.com.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false}, "F-TOYS": {"magazyn": "F-Toys", "import": "hurtownia", "zrodlo": "Hurtownia F-Toys", "kurier": {"osoba": "Plug & Play sp. z o.o.", "firma": "Plug & Play sp. z o.o.", "ulica": "Warszawska 4", "kod": "96-515", "miasto": "Seroki-Parcela", "telefon": "+48791996677", "email": "ftoys@ftoys.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": true, "uzyte": [{"sklep": "F-STORE-CK", "mnoznik": 1.26, "zdjecie": 2}, {"sklep": "LITTLEMISS", "mnoznik": 1.91, "zdjecie": 3}, {"sklep": "PRZE 3 (bez nazwy)", "mnoznik": 1.21, "zdjecie": 4}, {"sklep": "PRZE 4 (bez nazwy)", "mnoznik": 2.21, "zdjecie": 5}, {"sklep": "PRZE 5 (bez nazwy)", "mnoznik": 2.38, "zdjecie": 6}, {"sklep": "PRZE 6 (bez nazwy)", "mnoznik": 3.5, "zdjecie": 7}, {"sklep": "PRZE 7 (bez nazwy)", "mnoznik": 1.44, "zdjecie": 2}, {"sklep": "PRZE 8 (bez nazwy)", "mnoznik": 1.45, "zdjecie": 8}, {"sklep": "TENEMONT VelveaShop", "mnoznik": 1.45, "zdjecie": 5}, {"sklep": "TENEMONT RubyNightPL", "mnoznik": 1.35, "zdjecie": 2}, {"sklep": "TENEMONT DiscretoPL", "mnoznik": 2.31, "zdjecie": 3}], "maxZdjecie": 8}, "PRZEMYSŁOWA": {"magazyn": "Hurtownia Przemysłowa", "import": "baseconnect", "zrodlo": "Hurtownia Przemysłowa", "kurier": {"osoba": "Global Service Group Paweł Kapustka", "firma": "Global Service Group Paweł Kapustka", "ulica": "Giżycka 2", "kod": "65-548", "miasto": "Zielona Góra", "telefon": "+48683817000", "email": "kontakt@hurtowniaprzemyslowa.pl"}, "aliasy": ["PRZEMYSLOWA", "HURTOWNIA PRZEMYSŁOWA"], "czasWysylki": "48h", "zawszePaczkomat": false, "uzyte": [{"sklep": "PRZE 2 (bez nazwy)", "mnoznik": 1.41, "zdjecie": 2}, {"sklep": "PRZE 3 (bez nazwy)", "mnoznik": 1.91, "zdjecie": 3}, {"sklep": "WarsztatMaster", "mnoznik": 2.21, "zdjecie": 4}, {"sklep": "Gorzuch", "mnoznik": 2.51, "zdjecie": 5}, {"sklep": "InspektorGadzet", "mnoznik": 1.69, "zdjecie": 6}, {"sklep": "SzybkiStore", "mnoznik": 2.94, "zdjecie": 7}, {"sklep": "AutoSklep", "mnoznik": 1.21, "zdjecie": 8}, {"sklep": "FachowaRobota", "mnoznik": 3.54, "zdjecie": 9}, {"sklep": "maystersztyk", "mnoznik": 1.35, "zdjecie": 10}, {"sklep": "MyslowaHurt", "mnoznik": 1.55, "zdjecie": 11}, {"sklep": "IndustPro", "mnoznik": 1.3, "zdjecie": 2}, {"sklep": "MagazynTechniki", "mnoznik": 1.25, "zdjecie": 3}, {"sklep": "StalMarket PL", "mnoznik": 1.85, "zdjecie": 4}, {"sklep": "HalaSprzetu", "mnoznik": 1.75, "zdjecie": 5}, {"sklep": "ProfiPrzemysl", "mnoznik": 1.1, "zdjecie": 6}], "maxZdjecie": 11}, "LEAN": {"magazyn": "LEAN TOYS", "import": "hurtownia", "zrodlo": "Hurtownia LEAN TOYS", "kurier": {"osoba": "Magazyn LeanToys", "firma": "F.H. LEAN", "ulica": "Obrońców Poczty Gdańskiej 95", "kod": "42-400", "miasto": "Zawiercie", "telefon": "+48884877700", "email": "zamowienia@leantoys.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": [{"sklep": "LEAN-1", "mnoznik": 1.51, "zdjecie": 3}, {"sklep": "LEAN-3", "mnoznik": 1.74, "zdjecie": 4}, {"sklep": "LEAN-4", "mnoznik": 1.93, "zdjecie": 5}, {"sklep": "LEAN-5", "mnoznik": 1.21, "zdjecie": 6}, {"sklep": "TENEMONT KlockoweCentrum", "mnoznik": 1.33, "zdjecie": 2}, {"sklep": "TENEMONT PlacZabawPL", "mnoznik": 1.86, "zdjecie": 2}, {"sklep": "TENEMONT MisiowyKacik", "mnoznik": 1.12, "zdjecie": 3}, {"sklep": "TENEMONT ToyBazarPL", "mnoznik": 1.4, "zdjecie": 4}, {"sklep": "TENEMONT KreatywnyMaluch", "mnoznik": 1.62, "zdjecie": 5}, {"sklep": "TENEMONT ZabawkiTuTek", "mnoznik": 1.68, "zdjecie": 6}, {"sklep": "TENEMONT BajkowyStore", "mnoznik": 1.27, "zdjecie": 5}, {"sklep": "TENEMONT RadosnaJutka", "mnoznik": 1.06, "zdjecie": 4}, {"sklep": "TENEMONT MalyWacus", "mnoznik": 1.8, "zdjecie": 7}, {"sklep": "TENEMONT ZabawkoLandios", "mnoznik": 1.99, "zdjecie": 8}], "maxZdjecie": 11, "maxMnoznik": 1.99}, "VILDE": {"magazyn": "Vilde", "import": "baseconnect", "zrodlo": "Vilde", "kurier": {"osoba": "Grupa Orion Sp. z o.o.", "firma": "Grupa Orion Sp. z o.o.", "ulica": "Wiejska 49", "kod": "41-253", "miasto": "Czeladź", "telefon": "+48322014082", "email": "info@vilde.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": [{"sklep": "stolipol", "mnoznik": 1.64, "zdjecie": 4}, {"sklep": "BengerV", "mnoznik": 1.31, "zdjecie": 5}, {"sklep": "milan", "mnoznik": 1.86, "zdjecie": 6}, {"sklep": "PierwszaPotrzeba", "mnoznik": 2.12, "zdjecie": 2}, {"sklep": "NaszSklepik", "mnoznik": 2.43, "zdjecie": 7}, {"sklep": "Nelior", "mnoznik": 2.81, "zdjecie": 8}, {"sklep": "KubkiGarnki", "mnoznik": 1.75, "zdjecie": 9}, {"sklep": "sususklep", "mnoznik": 1.21, "zdjecie": 10}, {"sklep": "gosposiav", "mnoznik": 1.5, "zdjecie": 11}, {"sklep": "TENEMONT DomowyKlimat", "mnoznik": 1.4, "zdjecie": 3}, {"sklep": "TENEMONT HomeStylPL", "mnoznik": 1.57, "zdjecie": 7}, {"sklep": "TENEMONT KuchniaDeco", "mnoznik": 1.98, "zdjecie": 10}, {"sklep": "TENEMONT WnetrzaPlus", "mnoznik": 2.27, "zdjecie": 5}, {"sklep": "TENEMONT CozyDom", "mnoznik": 1.15, "zdjecie": 8}, {"sklep": "TENEMONT PorzadekWDomuPL", "mnoznik": 2.62, "zdjecie": 9}], "maxZdjecie": 11}, "JUMI": {"magazyn": "JUMI", "import": "baseconnect", "zrodlo": "JUMI", "kurier": {"osoba": "JUMI", "firma": "JUMI", "ulica": "Myśliwska 34A", "kod": "95-200", "miasto": "Pabianice", "telefon": "+48422254800", "email": "Info@jumi.com.pl"}, "aliasy": [], "czasWysylki": "48h", "zawszePaczkomat": false, "uzyte": [{"sklep": "SwiateczneCudo", "mnoznik": 1.21, "zdjecie": 2}, {"sklep": "OzdobyPLskie", "mnoznik": 1.34, "zdjecie": 3}], "maxZdjecie": 6}, "GERMAN": {"warunkiNazwa": "AH GERMAN", "magazyn": "GERMAN HURT", "import": "baseconnect", "zrodlo": "GERMAN HURT", "kurier": {"osoba": "GERMAN Sp. z o.o.", "firma": "GERMAN Sp. z o.o.", "ulica": "Kwiatów Polnych 11", "kod": "22-400", "miasto": "Zamość", "telefon": "+48500564777", "email": "sklep@german.com.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": [{"sklep": "mocny sprzet", "mnoznik": 1.56, "zdjecie": 2}, {"sklep": "PRZE 1 (bez nazwy)", "mnoznik": 1.74, "zdjecie": 3}, {"sklep": "PRZE 2 (bez nazwy)", "mnoznik": 1.64, "zdjecie": 4}, {"sklep": "PRZE 3 (bez nazwy)", "mnoznik": 1.51, "zdjecie": 2}, {"sklep": "PRZE 4 (bez nazwy)", "mnoznik": 1.41, "zdjecie": 5}, {"sklep": "PRZE 5 (bez nazwy)", "mnoznik": 1.81, "zdjecie": 6}], "maxZdjecie": 6}, "K2": {"magazyn": "K2distribution", "import": "baseconnect", "zrodlo": "K2distribution", "kurier": {"osoba": "Magazyn K2distribution", "firma": "Magazyn K2distribution", "ulica": "H. Sienkiewicza 46 / D12", "kod": "41-800", "miasto": "Zabrze", "telefon": "+48885777091", "email": "b2b@k2distribution.eu"}, "aliasy": [], "czasWysylki": "3d", "zawszePaczkomat": false}, "ERO HUR": {"magazyn": "EroHurtownia.pl", "import": "baseconnect", "zrodlo": "EroHurtownia.pl", "kurier": {"osoba": "HOLDING Sp. z o.o.", "firma": "HOLDING Sp. z o.o.", "ulica": "Świeradowska 47", "kod": "02-662", "miasto": "Warszawa", "telefon": "+48223905858", "email": "biuro@holdinghandlowy.pl"}, "aliasy": ["ERO HURT", "ERO HURTOWNIA", "EROHURT", "HOLDING"], "czasWysylki": "24h", "zawszePaczkomat": true, "uzyte": [{"sklep": "SexyShop", "mnoznik": 2.12, "zdjecie": 2}, {"sklep": "MILAN", "mnoznik": 1.54, "zdjecie": 3}, {"sklep": "CNOTKA", "mnoznik": 2.58, "zdjecie": 4}, {"sklep": "SKLEPkusisz", "mnoznik": 3.14, "zdjecie": 5}, {"sklep": "SEXISHOP", "mnoznik": 3.61, "zdjecie": 6}, {"sklep": "Yourespecial", "mnoznik": 4.15, "zdjecie": 7}, {"sklep": "SekretnaAlkowa", "mnoznik": 1.8, "zdjecie": 5}], "maxZdjecie": 7}, "BIO KOMINKI": {"magazyn": "Bio Kominki", "import": "baseconnect", "zrodlo": "Bio Kominki", "kurier": {"osoba": "BIO KOMINKI GTM", "firma": "BIO KOMINKI GTM", "ulica": "DWORCOWA 56", "kod": "76-004", "miasto": "Sianów", "telefon": "+48570980028", "email": "producent@biokominkigmt.pl"}, "aliasy": ["BIOKOMINKI"], "czasWysylki": "24h", "zawszePaczkomat": false}, "FURNITEX": {"magazyn": "FURNITEX", "import": "baseconnect", "zrodlo": "FURNITEX", "kurier": {"osoba": "Radosław Roszak", "firma": "FURNITEX Radosław Roszak & Adrian Roszak", "ulica": "Przemysłowa 85", "kod": "62-510", "miasto": "Konin", "telefon": "+48608357848", "email": "adrian.roszak@furnitex.pl"}, "aliasy": [], "czasWysylki": "24h", "zawszePaczkomat": false}, "ERO PLACE": {"warunkiNazwa": "AH EROPLACE", "magazyn": "BaseLinker Connect Eroplace.pl", "import": "baseconnect", "zrodlo": "BaseLinker Connect Eroplace.pl", "kurier": {"osoba": "ERO PLACE 2.0", "firma": "ERO PLACE 2.0", "ulica": "ul. Brzezina 18", "kod": "44-177", "miasto": "Chudów", "telefon": "+48669230967", "email": "hurtownia@eroplace.pl"}, "aliasy": [], "czasWysylki": "3d", "zawszePaczkomat": true, "uzyte": [{"sklep": "EroKropka0", "mnoznik": 1.21, "zdjecie": 2}, {"sklep": "SleepGary", "mnoznik": 1.34, "zdjecie": 3}, {"sklep": "PRZE-1 (bez nazwy)", "mnoznik": 1.45, "zdjecie": 4}], "maxZdjecie": 6}, "EROTIZO": {"magazyn": "Erotizo", "zrodlo": "Hurtownia Erotizo", "import": "hurtownia", "aliasy": ["EROTIZO.PL"], "kurier": {"osoba": "EROTIZO.PL", "firma": "EROTIZO.PL", "ulica": "Energetyków 23a lok. 94b", "kod": "20-468", "miasto": "Lublin", "telefon": "", "email": "kontakt@erotizo.pl"}, "czasWysylki": "3d", "zawszePaczkomat": true}, "STAVIORI": {"magazyn": "Staviori", "zrodlo": "Staviori", "import": "baseconnect", "aliasy": [], "kurier": {"osoba": "STAVIORI", "firma": "STAVIORI", "ulica": "Jeleniogórska 16", "kod": "60-179", "miasto": "POZNAŃ", "telefon": "+48500744070", "email": "b2b@staviori.pl"}, "czasWysylki": "24h", "zawszePaczkomat": false}, "HOME DESIGN": {"magazyn": "Home Design", "zrodlo": "Home Design", "import": "baseconnect", "aliasy": [], "kurier": {"osoba": "Home Design Sylwia Stefańska Sp.k", "firma": "Home Design Sylwia Stefańska Sp.k", "ulica": "Piłsudskiego 72", "kod": "10-450", "miasto": "Olsztyn", "telefon": "+48223574246", "email": "sklep@ubieramy-meble.pl"}, "czasWysylki": "24h", "zawszePaczkomat": false}, "SKLEP TECHNICZNY": {"magazyn": "Skleptechniczny", "zrodlo": "Skleptechniczny", "import": "baseconnect", "aliasy": ["KASTOR", "SKLEPTECHNICZNY"], "kurier": {"osoba": "FIRMA KASTOR WACŁAW WIECHA", "firma": "FIRMA KASTOR WACŁAW WIECHA", "ulica": "Solidarności 10", "kod": "32-800", "miasto": "Brzeska", "telefon": "+48668010255", "email": "skleptechniczny@skleptechniczny.pl"}, "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": [{"sklep": "GaGIsklep", "mnoznik": 1.23, "zdjecie": 4}, {"sklep": "MILAN", "mnoznik": 1.39, "zdjecie": 3}, {"sklep": "MILAN (PRZE 4)", "mnoznik": 1.58, "zdjecie": 2}, {"sklep": "Zaopatrzalna", "mnoznik": 1.95, "zdjecie": 5}, {"sklep": "Techniczna sprawa", "mnoznik": 2.02, "zdjecie": 6}, {"sklep": "DobryFach", "mnoznik": 2.05, "zdjecie": 7}, {"sklep": "PRZE 8 (bez nazwy)", "mnoznik": 1.8, "zdjecie": 8}], "maxZdjecie": 8}, "BISANTI": {"magazyn": "HURT BISANTI", "import": "baseconnect", "zrodlo": "BISANTI", "kurier": {"osoba": "PHU GERMAN", "firma": "PHU GERMAN", "ulica": "Bielska 103", "kod": "43-400", "miasto": "Cieszyn", "telefon": "+48577033555", "email": "info@bisanti.pl"}, "aliasy": ["BIZANTI", "BISANTI"], "czasWysylki": "24h", "zawszePaczkomat": false, "uzyte": []}}, "hist": []};
   // dane nadawcy tej firmy – do uzupełnienia w panelu (🏢), NIE są brane z Tenemontu
   const NADAWCA_POLA = [['sender_name', 'Nazwa firmy'], ['sender_person', 'Osoba kontaktowa'], ['sender_address', 'Adres (ulica i nr)'], ['sender_zipcode', 'Kod pocztowy'], ['sender_city', 'Miasto'], ['sender_phone', 'Telefon'], ['sender_email', 'E-mail']];
-  const L_NAD = 'sndNadawca';
+  const L_NAD = 'sndNadawca', L_WZN = 'sndWznawianie';
+  const wznawianie = () => localStorage.getItem(L_WZN) !== '0';   // domyślnie włączone
   const nadawca = () => { const n = czytaj(L_NAD, null); return n && n.sender_name ? n : null; };
   const WZA_WYBORY = { sender_country_code: 'Polska', pickup_country_code: 'Polska', printout_type: 'PDF', printout_format: 'A6', package_description: 'Login kupującego', reference_number: 'ID zamówienia',
     clean_reference_number: 'Tak', trim_long_address: 'Utnij powyżej limitu znaków dla danego przewoźnika', package_type: 'Paczka',
@@ -190,7 +191,7 @@
     return sklepy.map(s => {
       const w = wpisane[nn(s)] || {}, jest = hist.find(x => nn(x.sklep) === nn(s) && nn(x.hurtownia) === nn(klucz)), st = stale[nn(s)];
       const numer = w.nr != null ? +w.nr : jest && +jest.nr ? +jest.nr : ++nr;
-      if (st) return { sklep: s, nr: numer, mnoznik: st.m.toFixed(2), zdjecie: st.z, czas: (st.zHistorii && st.czas) || h.czasWysylki || '24h', zHistorii: !!st.zHistorii, wpisane: !!st.wpisane };
+      if (st) return { sklep: s, nr: numer, mnoznik: st.m.toFixed(2), zdjecie: st.z, czas: (st.zHistorii && st.czas) || '', zHistorii: !!st.zHistorii, wpisane: !!st.wpisane };
       let best = null;
       const mOd = w.mnoznik != null ? Math.round(+w.mnoznik * 100) : Math.round(minM * 100), mDo = w.mnoznik != null ? mOd : Math.round(maxM * 100);
       for (let m = mOd; m <= mDo; m++) {
@@ -204,7 +205,7 @@
           if (!best || ocena > best.ocena) best = { m: mm, z, ocena };
         }
       }
-      const r = { sklep: s, nr: numer, czas: h.czasWysylki || '24h', wpisane: w.mnoznik != null || w.zdjecie != null };
+      const r = { sklep: s, nr: numer, czas: '', wpisane: w.mnoznik != null || w.zdjecie != null };
       if (best) { uzyte.push({ m: best.m, z: best.z }); r.mnoznik = best.m.toFixed(2); r.zdjecie = best.z; } else { r.mnoznik = ''; r.zdjecie = ''; }
       return r;
     });
@@ -341,7 +342,11 @@
   const pole = 'background:#0f1720;color:#fff;border:1px solid #37474f;border-radius:6px;padding:5px 7px;font:13px sans-serif';
   const przycisk = k => `background:${k};color:#fff;border:0;border-radius:6px;padding:7px 12px;font:bold 13px sans-serif;cursor:pointer`;
   const CZASY = [['12h', '12 godzin'], ['24h', '24 godziny'], ['48h', '48 godzin'], ['3d', '3 dni'], ['4d', '4 dni'], ['5d', '5 dni'], ['7d', '7 dni'], ['10d', '10 dni'], ['14d', '14 dni'], ['21d', '21 dni'], ['30d', '30 dni']];
-  const selCzas = (v, attr = '') => { const o = CZASY.some(c => c[0] === v) ? CZASY : [...CZASY, [v, v]]; return `<select ${attr} style="${pole}">${o.map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`; };
+  const selCzas = (v, attr = '', zHurt = '') => {
+    let o = CZASY.some(c => c[0] === v) ? CZASY : (v ? [...CZASY, [v, v]] : CZASY);
+    if (zHurt !== false) o = [['', 'z hurtowni' + (zHurt ? ' (' + czasTekst(zHurt) + ')' : '')], ...o];
+    return `<select ${attr} style="${pole}">${o.map(([k, tx]) => `<option value="${k}" ${k === (v || '') ? 'selected' : ''}>${tx}</option>`).join('')}</select>`;
+  };
   const selZdjecie = (v, maxZ, attr = '') => {
     const z = zN(v), lista = [];
     for (let i = 2; i <= Math.max(MAX_LISTA_ZDJEC, +maxZ || 6); i++) lista.push([String(i), 'zdjęcie nr ' + i]);
@@ -417,6 +422,11 @@
       <div>Wzór nazwy katalogu / integracji<br><input id="m-wzor" value="${esc(wzorNazwy())}" style="${pole};width:340px"></div>
       <div style="font-size:11px;opacity:.75;max-width:320px">klocki: {HURT} {NR} {MARKA} {SKLEP}<br>wyjdzie: <b id="m-przyklad">${esc(nazwaDomyslna('GERMAN', { nr: 1, sklep: 'Sklep' }))}</b></div>
     </div>`;
+  function podepnijWzn(o) {
+    const c = o.querySelector('.wzn-chk'); if (!c) return;
+    c.onchange = () => { localStorage.setItem(L_WZN, c.checked ? '1' : '0'); log('🔁 wznawianie ofert po zakończeniu: ' + (c.checked ? 'TAK' : 'nie')); };
+  }
+
   function podepnijMarke(o, poZmianie) {
     const mk = o.querySelector('#m-marka'), wz = o.querySelector('#m-wzor'), pk = o.querySelector('#m-przyklad');
     if (!mk || !wz) return;
@@ -440,7 +450,7 @@
         <div><b>Hurtownie</b> <a href="#" id="pa-wsz" style="color:#90caf9;font-size:12px">wszystkie</a> · <a href="#" id="pa-nic" style="color:#90caf9;font-size:12px">żadna</a>
           <div style="margin-top:4px">${lista.map(k => `<label style="display:block;margin-top:3px"><input type="checkbox" class="pa-h" value="${esc(k)}" checked> ${esc(k)} <input data-ile="${esc(k)}" value="${ILE_PARTIA}" style="${pole};width:46px;padding:2px 4px"> szt.${brakiHurtowni(H[k]).length ? ' <span style="color:#ff8a87;font-size:11px">⚠ ' + esc(brakiHurtowni(H[k]).join(', ')) + '</span>' : ''}</label>`).join('')}</div></div>
         <div><b>Co zrobić</b> <a href="#" id="pa-kat" style="color:#90caf9;font-size:12px">katalog + waga + import</a> · <a href="#" id="pa-all" style="color:#90caf9;font-size:12px">wszystko</a>
-          ${WYBOR.map(([k, t]) => `<label style="display:block;margin-top:3px;max-width:340px${FINALNE.includes(k) ? ';color:#90caf9' : ''}"><input type="checkbox" class="pa-krok" value="${k}" ${KROKI_DOM.includes(k) ? 'checked' : ''}> ${k === 'warunki' ? 'Cenniki dostaw i warunki:' : t}</label>${k === 'warunki' ? '<div style="margin-left:22px">' + WARUNKI.map(([w, wt]) => `<label style="display:block;font-size:12px"><input type="checkbox" class="pa-war" value="${w}" checked> ${wt}</label>`).join('') + '</div>' : ''}`).join('')}</div>
+          ${WYBOR.map(([k, t]) => `<label style="display:block;margin-top:3px;max-width:340px${FINALNE.includes(k) ? ';color:#90caf9' : ''}"><input type="checkbox" class="pa-krok" value="${k}" ${KROKI_DOM.includes(k) ? 'checked' : ''}> ${k === 'warunki' ? 'Cenniki dostaw i warunki:' : t}</label>${k === 'allegro' ? `<label style="display:block;font-size:12px;margin-left:22px"><input type="checkbox" class="wzn-chk" ${wznawianie() ? 'checked' : ''}> wznawiaj ofertę automatycznie po zakończeniu</label>` : ''}${k === 'warunki' ? '<div style="margin-left:22px">' + WARUNKI.map(([w, wt]) => `<label style="display:block;font-size:12px"><input type="checkbox" class="pa-war" value="${w}" checked> ${wt}</label>`).join('') + '</div>' : ''}`).join('')}</div>
         <div style="flex:1;min-width:230px"><div style="font-size:12px;opacity:.8">Nr PRZE lecą od 1 w tej bazie (osobno od Tenemontu). Zdjęcia i mnożniki bot dobiera tak, żeby nie powtórzyć par z Tenemontu ani z tej bazy.</div>
           <button id="pa-prop" style="${przycisk('#1565c0')};margin-top:8px">① Zaproponuj katalogi</button></div>
       </div>
@@ -456,7 +466,7 @@
           <td><input data-g="${gi}" data-i="${i}" data-p="nazwa" value="${esc(nazwaWza(g.hurt, w))}" title="pełna nazwa – możesz zmienić" style="${pole};width:100%;min-width:300px${w.nazwa ? ';border-color:#ce93d8' : ''}"></td>
           <td>${selZdjecie(w.zdjecie, (H[g.hurt] || {}).maxZdjecie, 'data-g="' + gi + '" data-i="' + i + '" data-p="zdjecie"')}</td>
           <td><input data-g="${gi}" data-i="${i}" data-p="mnoznik" value="${w.mnoznik}" style="${pole};width:70px"></td>
-          <td>${selCzas(w.czas, 'data-g="' + gi + '" data-i="' + i + '" data-p="czas"')}</td></tr>`).join('')}</table></div>`).join('') + '<div id="pa-bledy" style="color:#ff8a87;margin-top:6px"></div>';
+          <td>${selCzas(w.czas, 'data-g="' + gi + '" data-i="' + i + '" data-p="czas"', (H[g.hurt] || {}).czasWysylki || '24h')}</td></tr>`).join('')}</table></div>`).join('') + '<div id="pa-bledy" style="color:#ff8a87;margin-top:6px"></div>';
       o.querySelectorAll('#pa-tab [data-g]').forEach(e => e.onchange = () => {
         const g = grupy[+e.dataset.g], w = g.wiersze[+e.dataset.i], p = e.dataset.p;
         if (p === 'nazwa') { const v = e.value.trim(); if (!v || v === nazwaDomyslna(g.hurt, w)) delete w.nazwa; else w.nazwa = v; return rysuj(); }
@@ -473,6 +483,7 @@
       o.querySelector('#pa-zapisz').style.display = ile ? '' : 'none';
     };
     podepnijMarke(o, () => { if (grupy.length) rysuj(); });
+    podepnijWzn(o);
     o.querySelector('#pa-wsz').onclick = e => { e.preventDefault(); o.querySelectorAll('.pa-h').forEach(c => c.checked = true); };
     o.querySelector('#pa-nic').onclick = e => { e.preventDefault(); o.querySelectorAll('.pa-h').forEach(c => c.checked = false); };
     o.querySelector('#pa-kat').onclick = e => { e.preventDefault(); o.querySelectorAll('.pa-krok').forEach(c => c.checked = KROKI_DOM.includes(c.value)); };
@@ -541,7 +552,7 @@
         <div>Hurtownia<br><select id="n-h" style="${pole}">${Object.keys(H).map(k => `<option>${esc(k)}</option>`).join('')}</select>
           <div style="margin-top:8px">Czas wysyłki (dla wszystkich)<br><span id="n-czas-box"></span></div>
           <div style="margin-top:10px"><b>Co zrobić</b> <a href="#" id="n-wsz" style="color:#90caf9;font-size:12px">przeróbka – wszystko</a> · <a href="#" id="n-fin" style="color:#90caf9;font-size:12px">przygotuj do finalnego</a> · <a href="#" id="n-nic" style="color:#90caf9;font-size:12px">nic</a>
-            ${WYBOR.map(([k, t]) => `<label style="display:block;margin-top:3px;max-width:330px${FINALNE.includes(k) ? ';color:#90caf9' : ''}"><input type="checkbox" class="n-krok" value="${k}" ${KROKI_DOM.includes(k) ? 'checked' : ''}> ${k === 'warunki' ? 'Cenniki dostaw i warunki:' : t}</label>${k === 'warunki' ? '<div style="margin-left:22px">' + WARUNKI.map(([w, wt]) => `<label style="display:block;font-size:12px"><input type="checkbox" class="n-war" value="${w}" checked> ${wt}</label>`).join('') + '</div>' : ''}`).join('')}</div></div>
+            ${WYBOR.map(([k, t]) => `<label style="display:block;margin-top:3px;max-width:330px${FINALNE.includes(k) ? ';color:#90caf9' : ''}"><input type="checkbox" class="n-krok" value="${k}" ${KROKI_DOM.includes(k) ? 'checked' : ''}> ${k === 'warunki' ? 'Cenniki dostaw i warunki:' : t}</label>${k === 'allegro' ? `<label style="display:block;font-size:12px;margin-left:22px"><input type="checkbox" class="wzn-chk" ${wznawianie() ? 'checked' : ''}> wznawiaj ofertę automatycznie po zakończeniu</label>` : ''}${k === 'warunki' ? '<div style="margin-left:22px">' + WARUNKI.map(([w, wt]) => `<label style="display:block;font-size:12px"><input type="checkbox" class="n-war" value="${w}" checked> ${wt}</label>`).join('') + '</div>' : ''}`).join('')}</div></div>
         <div>Sklepy tej hurtowni (zaznacz) <a href="#" id="n-ist-wsz" style="color:#90caf9;font-size:12px">wszystkie</a><br><div id="n-ist" style="${pole};width:240px;height:150px;overflow:auto"></div>
           <div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><button id="n-ist-usun" style="${przycisk('#b71c1c')};padding:3px 8px;font-size:12px">🗑 Usuń zaznaczone</button>
             <button id="n-ist-przen" style="${przycisk('#455a64')};padding:3px 8px;font-size:12px">↪ Przenieś do…</button>
@@ -559,7 +570,7 @@
     const hSel = o.querySelector('#n-h');
     const info = () => {
       const k = hSel.value, h = H[k], br = brakiHurtowni(h), z = zajete(k);
-      o.querySelector('#n-czas-box').innerHTML = selCzas(h.czasWysylki || '24h', 'id="n-czas"');
+      o.querySelector('#n-czas-box').innerHTML = selCzas('', 'id="n-czas"', h.czasWysylki || '24h');
       o.querySelector('#n-info').innerHTML = (br.length ? '<span style="color:#ff8a87">⚠ Brakuje danych hurtowni: ' + esc(br.join(', ')) + ' – uzupełnij w 🏭</span><br>' : '<span style="color:#7ee2a8">✔ dane hurtowni kompletne</span><br>') +
         'Magazyn: ' + esc(h.magazyn || '—') + ' · import: ' + esc(h.import) + ' (' + esc(h.zrodlo || h.magazyn || '—') + ')<br>' +
         'Max zdjęć: ' + (h.maxZdjecie || 6) + ' (+ ODW = kolejność odwrotna) · max mnożnik: ' + (h.maxMnoznik || MAX_MNOZNIK) + '<br>Zajęte: ' + (z.map(u => esc(u.sklep) + ' ×' + u.m.toFixed(2) + '/' + zTxt(u.z)).join(', ') || 'brak');
@@ -570,6 +581,7 @@
     };
     hSel.onchange = () => { info(); istniejace(); }; info(); istniejace();
     podepnijMarke(o, () => { if (wiersze.length) rysuj(); });
+    podepnijWzn(o);
     o.querySelector('#n-wsz').onclick = e => { e.preventDefault(); o.querySelectorAll('.n-krok').forEach(c => c.checked = !FINALNE.includes(c.value)); };
     o.querySelector('#n-fin').onclick = e => { e.preventDefault(); o.querySelectorAll('.n-krok').forEach(c => c.checked = FINALNE.includes(c.value)); };
     o.querySelector('#n-nic').onclick = e => { e.preventDefault(); o.querySelectorAll('.n-krok').forEach(c => c.checked = false); };
@@ -706,7 +718,7 @@
     const o = nakladka(`<div style="font-size:17px;font-weight:bold;margin-bottom:10px">🚚 Czas wysyłki</div>
       <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
         <div>Hurtownia<br><select id="cz-h" style="${pole};width:230px"><option value="">— wszystkie konta Allegro —</option>${klucze.map(k => `<option value="${esc(k)}">${esc(k)} (teraz ${esc(czasTekst(H[k].czasWysylki || '24h'))})</option>`).join('')}</select></div>
-        <div>Nowy czas wysyłki<br><span id="cz-box">${selCzas('24h', 'id="cz-czas"')}</span></div>
+        <div>Nowy czas wysyłki<br><span id="cz-box">${selCzas('24h', 'id="cz-czas"', false)}</span></div>
         <label style="margin-bottom:7px"><input type="checkbox" id="cz-zapisz" checked> zapisz w danych hurtowni (nowe sklepy dostaną już ten czas)</label>
       </div>
       <div id="cz-info" style="margin-top:10px;font-size:12px;opacity:.85"></div>
@@ -718,7 +730,7 @@
     const info = () => {
       const k = hs.value, h = H[k] || {};
       const teraz = o.querySelector('#cz-czas') ? o.querySelector('#cz-czas').value : '24h';
-      o.querySelector('#cz-box').innerHTML = selCzas(k ? (h.czasWysylki || '24h') : teraz, 'id="cz-czas"');
+      o.querySelector('#cz-box').innerHTML = selCzas(k ? (h.czasWysylki || '24h') : teraz, 'id="cz-czas"', false);
       const konta = k ? historia().filter(x => nn(x.hurtownia) === nn(k)).map(x => x.sklep) : [];
       o.querySelector('#cz-info').innerHTML = k
         ? (konta.length
@@ -1262,6 +1274,7 @@
         gallery_images_sort: sortZdjec(s.zdjecie), gallery_images_use: 'Wstaw tylko pierwsze zdjęcie', title_auto_trim: 'Tak',
         handling_time: czasTekst(s.czas || h.czasWysylki), invoice_options: 'Faktura VAT', country_code: (nadawca() || {}).country || 'Polska', voivodeship_code: (nadawca() || {}).voivodeship || 'wielkopolskie', link_theme: 'OFERTY NOWY EAN',
         ...(BEZPIECZENSTWO ? { safety_information_type: 'Dodaj tekst' } : {}) },
+        checkiEt: wznawianie() ? { 'Wznawiaj ofertę automatycznie po zakończeniu': true } : {},
         pola: { city: (nadawca() || {}).sender_city || '', postcode: (nadawca() || {}).sender_zipcode || '', ...(MNOZNIK_CENY ? { price_mult: s.mnoznik } : {}), ...(BEZPIECZENSTWO ? { safety_information_extra_text: BEZPIECZENSTWO } : {}) } },
       { nazwa: 'Zwroty', tab: 'account_modal_returns', kotwica: 'download_returns', wybory: { download_returns: 'Pobieraj zwroty' } },
       { nazwa: 'Statusy zamówień', tab: 'account_modal_statuses', kotwica: 'orders_status_link', wybory: Object.assign({ orders_status_link: 'Tak' }, Object.fromEntries(Object.entries(STATUSY).map(([id, t]) => ['orders_status_link_data_' + id, t]))) },
@@ -1275,6 +1288,21 @@
     const sel = Object.keys(sk.wybory || {}).map(id => pane.querySelector('[id="' + id + '"]')).filter(Boolean);
     await czekajNa(() => sel.every(el => sensowne(el).length), t);
   }
+  function polePoEtykiecie(pane, tekst, typ) {
+    const et = norm(tekst), sel = typ === 'check' ? 'input[type=checkbox]' : 'input:not([type=hidden]), select, textarea';
+    const lab = [...pane.querySelectorAll('label')].find(l => norm(l.textContent).includes(et));
+    if (lab) {
+      const f = lab.getAttribute('for');
+      const el = (f && (pane.querySelector('[id="' + f + '"]') || document.getElementById(f))) || lab.querySelector(sel)
+        || (lab.previousElementSibling && lab.previousElementSibling.matches && lab.previousElementSibling.matches(sel) ? lab.previousElementSibling : null)
+        || (lab.parentElement && lab.parentElement.querySelector(sel));
+      if (el) return el;
+    }
+    const cel = [...pane.querySelectorAll('span, div, td, p')].filter(e => !e.querySelector(sel)).find(e => norm(e.textContent).trim() === et);
+    if (cel) { let p = cel; for (let i = 0; i < 4 && p; i++, p = p.parentElement) { const el = p.querySelector(sel); if (el) return el; } }
+    return null;
+  }
+
   function sekcjaWStronie(sk, sprawdz) {
     const pane = document.getElementById(sk.tab); if (!pane) return { bledy: ['brak zakładki ' + sk.tab], zle: [] };
     const q = id => pane.querySelector('[id="' + id + '"]');
@@ -1289,6 +1317,14 @@
       const el = q(id); if (!el) { bledy.push('brak ' + id); continue; }
       if (sprawdz) { const a = norm(el.value).replace(/,/g, '.'), b = norm(v).replace(/,/g, '.'); if (a !== b && parseFloat(a) !== parseFloat(b)) zle.push(id + '=„' + String(el.value).slice(0, 30) + '”'); }
       else { el.value = v; const j = $j(); if (j) j(el).trigger('input').trigger('change').trigger('keyup'); else zmien(el); }
+    }
+    for (const [tekst, v] of Object.entries(sk.checkiEt || {})) {
+      const modal = [...document.querySelectorAll('.modal')].find(m => m.offsetParent) || document;
+      const el = polePoEtykiecie(pane, tekst, 'check') || polePoEtykiecie(modal, tekst, 'check');
+      if (!el) { if (!sprawdz) bledy.push('nie znalazłem „' + tekst + '”'); continue; }
+      // sprawdzenie nieblokujące – tylko ostrzeżenie w logu, nie wywala kroku
+      if (sprawdz) { if (el.checked !== v) bledy.push('„' + tekst + '”=' + (el.checked ? 'zaznaczone' : 'odznaczone')); }
+      else if (el.checked !== v) { el.click(); if (el.checked !== v) { el.checked = v; } zmien(el); }
     }
     return { bledy, zle };
   }
