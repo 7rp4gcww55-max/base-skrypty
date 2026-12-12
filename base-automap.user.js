@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.12.12-1
+// @version      2026.12.12-2
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -1648,6 +1648,12 @@
         }
         return { nazwy: Object.entries(licz).sort((a, b) => b[1] - a[1]) };
       },
+      // ile produktów w paczce ma dany parametr (nazwa jak w Base)
+      async maParametr({ nazwa }) {
+        let n = 0;
+        for (const it of await produkty()) if (znajdzParam(it.siteItems && it.siteItems.pl, nazwa)) n++;
+        return { n };
+      },
       // ID produktów z katalogu, które są w tym wystawianiu
       async idsProduktow() { return { ids: (await produkty()).map(it => String(it.uniqueId || '').split('_')[1]).filter(Boolean) }; },
 
@@ -2100,9 +2106,51 @@
   };
   const regulyWOknie = () => [...modal().querySelectorAll('tr.paramMappingRow')].filter(r => r.id !== 'row_-1' && r.offsetParent !== null);
   const poleParametru = nazwa => {
-    const lab = [...document.querySelectorAll('span.param_label')].find(s => s.title === nazwa);
+    const n = norm(nazwa);
+    const et = [...document.querySelectorAll('span.param_label')];
+    let lab = et.find(s => norm(s.title) === n) || et.find(s => norm(s.textContent) === n);
+    if (!lab) {                                   // etykieta z dopiskiem, np. „… (wymagany)”
+      const pas = et.filter(s => norm(s.title || s.textContent).startsWith(n));
+      if (new Set(pas.map(s => norm(s.title || s.textContent))).size === 1) lab = pas[0];
+    }
     return lab ? lab.closest('.lfi_param') : null;
   };
+  // Base potrafi trzymać część parametrów w ZWINIĘTEJ sekcji (albo pokazywać tylko wymagane).
+  // Zanim powiemy „brak pola”, klikamy wszystko, co wygląda na „pokaż / rozwiń … parametry”.
+  const bezPl = t => norm(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+  const ZWIJKA_OK = /(rozwi|pokaz|wszystk|pozosta|wiecej|ukryt|opcjonaln|dodatkow)/;
+  const ZWIJKA_NIE = /(usun|wystaw|kopiuj|zapisz|anuluj|wyslij|mapow|wyczysc|zamknij|zwin)/;
+  let ostatnieRozwijanie = 0;
+  async function rozwinParametry(odRazu) {
+    if (!odRazu && Date.now() - ostatnieRozwijanie < 5000) return 0;
+    ostatnieRozwijanie = Date.now();
+    let n = 0;
+    const kandydaci = [...document.querySelectorAll('a, button, label, span, div, i, th, h4, legend')].filter(e => {
+      if (!e.offsetParent || e.closest('#blcl') || e.closest('.modal')) return false;
+      if (e.querySelector('a, button, input, select')) return false;      // tylko „liście”, żeby nie klikać całych kontenerów
+      const t = bezPl(e.textContent || '');
+      return !!t && t.length <= 60 && /parametr/.test(t) && ZWIJKA_OK.test(t) && !ZWIJKA_NIE.test(t);
+    });
+    for (const e of kandydaci.slice(0, 20)) {
+      if (e.getAttribute('aria-expanded') === 'true') continue;
+      try { e.click(); n++; } catch {}
+      await czekaj(250);
+    }
+    // sekcje, które Base tylko chowa (pola są już w HTML) – pokaż je
+    document.querySelectorAll('.collapse:not(.in), .panel-collapse:not(.in)').forEach(el => {
+      if (el.querySelector('span.param_label, button.params_mapping')) { el.classList.add('in'); el.style.height = 'auto'; n++; }
+    });
+    if (n) { status('rozwijam zwinięte parametry (' + n + ')'); await czekaj(1000); }
+    return n;
+  }
+  // ile produktów w paczce ma ten parametr wg DANYCH Base (-1 = nie dało się sprawdzić)
+  async function ileWDanych(nazwa) {
+    try {
+      if (!await mostOk()) return -1;
+      const r = await bazaBase('maParametr', { nazwa }, 60000);
+      return (r.wynik && typeof r.wynik.n === 'number') ? r.wynik.n : -1;
+    } catch { return -1; }
+  }
   const listaZaladowana = () => document.querySelector('.lfi_param button.params_mapping');
 
   // checklista
@@ -2141,6 +2189,8 @@
     await czekaj(500);
     p = poleParametru(nazwa);
     if (p) return p;
+    // parametr może siedzieć w zwiniętej sekcji – rozwiń i sprawdź jeszcze raz
+    if (await rozwinParametry(true)) { p = poleParametru(nazwa); if (p) return p; }
 
     // duże skoki w dół (SKOK_EKRANOW ekranów naraz), krótkie czekanie
     let bezZmian = 0, skok = 0;
@@ -2153,8 +2203,11 @@
       await czekaj(SKOK_CZEKAJ_MS);
       p = poleParametru(nazwa);
       if (p) return p;
+      if (skok % 3 === 0 && await rozwinParametry()) { p = poleParametru(nazwa); if (p) return p; }
       bezZmian = (window.scrollY === przed && document.scrollingElement.scrollHeight === wys) ? bezZmian + 1 : 0;
     }
+    // ostatnia szansa: rozwiń wszystko, co się da, w miejscu gdzie skończyliśmy
+    if (await rozwinParametry(true)) { p = poleParametru(nazwa); if (p) return p; }
     return null;
   }
 
@@ -3223,7 +3276,17 @@
       if (!przezDane) {
         pole = await szukajZeScrollem(k.nazwa);
         if (pole === 'pauza') continue;
-        if (!pole) { await pomin(k.nazwa, 'pomijam (brak pola)'); zapiszCzasKroku(k.nazwa, startKroku, 'brak pola'); continue; }
+        if (!pole) {
+          const ile = await ileWDanych(k.nazwa);        // nie ma pola na stronie – ale czy paczka w ogóle ma ten parametr?
+          if (ile === 0) {
+            status(k.nazwa + ': żaden produkt w paczce go nie ma – pomijam bez zatrzymywania');
+            dodaj(K_DONE, k.nazwa); await odhacz(k.nazwa); zapiszCzasKroku(k.nazwa, startKroku, 'brak');
+            continue;
+          }
+          await pomin(k.nazwa, ile > 0 ? 'brak pola na stronie, a parametr ma ' + ile + ' produktów (zwinięte?)' : 'pomijam (brak pola)');
+          zapiszCzasKroku(k.nazwa, startKroku, 'brak pola');
+          continue;
+        }
       }
 
       let w;
@@ -3363,7 +3426,8 @@
     const mapReguly = reguly.filter(x => x.regula === 'mapowanie');
     const daneReguly = reguly.filter(x => x.regula !== 'mapowanie');
     const brakiMap = mapReguly.filter(x => !lista(K_DONE).includes(x.krok) || lista(K_SKIP).includes(x.krok))
-      .map(x => ({ nazwa: x.nazwa, pola: 0, zle: 1, bezSku: 0, mapowanie: true }));
+      .map(x => { let powod = ''; try { powod = (JSON.parse(sessionStorage.getItem(K_POWODY) || '{}'))[x.krok] || ''; } catch {}
+                  return { nazwa: x.nazwa, pola: 0, zle: 1, bezSku: 0, mapowanie: true, powod }; });
     let wyniki = [], n = 0;
     if (daneReguly.length) {
       if (!await mostOk()) return zablokuj('brak dostępu do danych Base – nie da się sprawdzić');
@@ -3379,7 +3443,7 @@
       await czekaj(1500);
       return 'ok';
     }
-    const opis = braki.map(b => b.nazwa + ': ' + (b.mapowanie ? 'mapowanie się nie udało' : b.pola ? b.zle + ' z ' + b.pola + ' źle' : 'brak pola') + (b.bezSku ? ' (bez SKU: ' + b.bezSku + ')' : '')).join('; ');
+    const opis = braki.map(b => b.nazwa + ': ' + (b.mapowanie ? 'mapowanie się nie udało' + (b.powod ? ' – ' + b.powod : '') : b.pola ? b.zle + ' z ' + b.pola + ' źle' : 'brak pola') + (b.bezSku ? ' (bez SKU: ' + b.bezSku + ')' : '')).join('; ');
     console.log('[AutoMap] obowiązkowe – braki:', braki);
     const proba = (parseInt(sessionStorage.getItem(K)) || 0) + 1;
     sessionStorage.setItem(K, String(proba));
