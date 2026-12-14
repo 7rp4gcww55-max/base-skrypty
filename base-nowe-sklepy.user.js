@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY – hurtownia → Wysyłam z Allegro, Allegro, katalogi, importy, waga
-// @version      1.35
+// @version      1.36
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -40,6 +40,10 @@
   const BEZPIECZENSTWO = "Bezpieczeństwo użytkowania:\nProdukt jest bezpieczny w użytkowaniu zgodnie z jego przeznaczeniem i instrukcją producenta. Przed rozpoczęciem pracy należy zapoznać się z opisem produktu i instrukcją obsługi.\n\nŚrodki ostrożności:\n\nNależy używać odpowiedniego ubrania ochronnego, np. rękawic, okularów ochronnych lub odzieży zabezpieczającej, jeśli jest to narzędzie ręczne lub elektryczne.\n\nNie stosować produktu w sposób niezgodny z jego przeznaczeniem (np. cięcie materiałów twardszych niż przewidziano w specyfikacji).\n\nZachować ostrożność podczas pracy z ostrymi lub ruchomymi elementami (np. nożyce do prętów, strugi elektryczne).\n\nNie pozostawiać produktu w zasięgu dzieci ani osób nieprzeszkolonych, chyba że produkt jest przeznaczony dla dzieci i posiada odpowiednią informację w opisie.\n\nPrzechowywanie:\n\nProdukt należy przechowywać w suchym i bezpiecznym miejscu, z dala od źródeł ciepła i wilgoci.\n\nNarzędzia elektryczne należy przechowywać po odłączeniu od zasilania, z wyjętym wtykiem z gniazdka.\n\nOdpowiedzialność:\nProducent i sprzedawca nie ponoszą odpowiedzialności za szkody wynikające z nieprawidłowego użytkowania produktu lub użytkowania go niezgodnie z instrukcją.\n\nPodsumowanie:\nStosując się do powyższych zaleceń, produkt jest bezpieczny i zapewnia optymalne warunki pracy zgodnie z jego przeznaczeniem.";
   const STATUSY = { 473586: 'W realizacji', 473665: 'Do wysłania', 473587: 'Wysłane', 473666: 'Odebrana', 473667: 'Odebrana', 473588: 'Anulowane', 473589: 'Wstrzymane' };
   const PARAM_WAGA = 'Waga produktu z opakowaniem jednostkowym';
+  // „Wznawiaj ofertę automatycznie po zakończeniu” w integracji Allegro – ZAWSZE włączone,
+  // chyba że odznaczysz ptaszka przy „Integracja Allegro” w oknie „+ Nowe”.
+  const L_WZN = 'nsWznawianie';
+  const wznawianie = () => localStorage.getItem(L_WZN) !== '0';   // domyślnie włączone
   const MNOZNIK_CENY = false;                             // false = NIE ustawiaj „Mnożnika ceny” w integracji Allegro (mnożnik zostaje tylko na wadze)
   const MAX_MNOZNIK = 2.18;                             // domyślny max mnożnik (per hurtownia można zmienić w 🏭)
   const KROKI = ['dodajWza', 'wza', 'allegro', 'warunki', 'katalog', 'waga', 'finalAllegro', 'finalEan', 'import'];
@@ -377,7 +381,7 @@
         <div>Hurtownia<br><select id="n-h" style="${pole}">${Object.keys(H).map(k => `<option>${esc(k)}</option>`).join('')}</select>
           <div style="margin-top:8px">Czas wysyłki (dla wszystkich)<br><span id="n-czas-box"></span></div>
           <div style="margin-top:10px"><b>Co zrobić</b> <a href="#" id="n-wsz" style="color:#90caf9;font-size:12px">przeróbka – wszystko</a> · <a href="#" id="n-fin" style="color:#90caf9;font-size:12px">przygotuj do finalnego</a> · <a href="#" id="n-nic" style="color:#90caf9;font-size:12px">nic</a>
-            ${WYBOR.map(([k, t]) => `<label style="display:block;margin-top:3px;max-width:330px${FINALNE.includes(k) ? ';color:#90caf9' : ''}"><input type="checkbox" class="n-krok" value="${k}" ${FINALNE.includes(k) ? '' : 'checked'}> ${k === 'warunki' ? 'Cenniki dostaw i warunki:' : t}</label>${k === 'warunki' ? '<div style="margin-left:22px">' + WARUNKI.map(([w, wt]) => `<label style="display:block;font-size:12px"><input type="checkbox" class="n-war" value="${w}" checked> ${wt}</label>`).join('') + '</div>' : ''}`).join('')}</div></div>
+            ${WYBOR.map(([k, t]) => `<label style="display:block;margin-top:3px;max-width:330px${FINALNE.includes(k) ? ';color:#90caf9' : ''}"><input type="checkbox" class="n-krok" value="${k}" ${FINALNE.includes(k) ? '' : 'checked'}> ${k === 'warunki' ? 'Cenniki dostaw i warunki:' : t}</label>${k === 'allegro' ? `<label style="display:block;font-size:12px;margin-left:22px"><input type="checkbox" class="wzn-chk" ${wznawianie() ? 'checked' : ''}> wznawiaj ofertę automatycznie po zakończeniu</label>` : ''}${k === 'warunki' ? '<div style="margin-left:22px">' + WARUNKI.map(([w, wt]) => `<label style="display:block;font-size:12px"><input type="checkbox" class="n-war" value="${w}" checked> ${wt}</label>`).join('') + '</div>' : ''}`).join('')}</div></div>
         <div>Sklepy tej hurtowni (zaznacz) <a href="#" id="n-ist-wsz" style="color:#90caf9;font-size:12px">wszystkie</a><br><div id="n-ist" style="${pole};width:240px;height:150px;overflow:auto"></div>
           <div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><button id="n-ist-usun" style="${przycisk('#b71c1c')};padding:3px 8px;font-size:12px">🗑 Usuń zaznaczone</button>
             <button id="n-ist-przen" style="${przycisk('#455a64')};padding:3px 8px;font-size:12px">↪ Przenieś do…</button>
@@ -408,6 +412,7 @@
     o.querySelector('#n-wsz').onclick = e => { e.preventDefault(); o.querySelectorAll('.n-krok').forEach(c => c.checked = !FINALNE.includes(c.value)); };
     o.querySelector('#n-fin').onclick = e => { e.preventDefault(); o.querySelectorAll('.n-krok').forEach(c => c.checked = FINALNE.includes(c.value)); };
     o.querySelector('#n-nic').onclick = e => { e.preventDefault(); o.querySelectorAll('.n-krok').forEach(c => c.checked = false); };
+    { const c = o.querySelector('.wzn-chk'); if (c) c.onchange = () => { localStorage.setItem(L_WZN, c.checked ? '1' : '0'); log('🔁 wznawianie ofert po zakończeniu: ' + (c.checked ? 'TAK' : 'nie')); }; }
     const rysuj = () => {
       o.querySelector('#n-tab').innerHTML = `<table style="width:100%;border-collapse:collapse"><tr style="opacity:.7;text-align:left"><th>Sklep</th><th>Nr</th><th>Nazwa integracji / katalogu</th><th>Zdjęcie</th><th>Mnożnik</th><th>Czas wysyłki</th></tr>
         ${wiersze.map((w, i) => `<tr><td><input data-i="${i}" data-p="sklep" value="${esc(w.sklep)}" title="kliknij, żeby poprawić nazwę" style="${pole};width:150px;font-weight:bold">${w.zHistorii ? ' <span style="opacity:.6">(z historii)</span>' : w.wpisane ? ' <span style="color:#ce93d8">(wpisane)</span>' : ''}</td>
@@ -745,6 +750,7 @@
         gallery_images_sort: sortZdjec(s.zdjecie), gallery_images_use: 'Wstaw tylko pierwsze zdjęcie', title_auto_trim: 'Tak',
         handling_time: czasTekst(s.czas || h.czasWysylki), invoice_options: 'Faktura VAT', country_code: 'Polska', voivodeship_code: 'wielkopolskie', link_theme: 'OFERTY NOWY EAN',
         ...(BEZPIECZENSTWO ? { safety_information_type: 'Dodaj tekst' } : {}) },
+        checkiEt: wznawianie() ? { 'Wznawiaj ofertę automatycznie po zakończeniu': true } : {},
         pola: { city: 'POZNAŃ', postcode: '60-195', ...(MNOZNIK_CENY ? { price_mult: s.mnoznik } : {}), ...(BEZPIECZENSTWO ? { safety_information_extra_text: BEZPIECZENSTWO } : {}) } },
       { nazwa: 'Zwroty', tab: 'account_modal_returns', kotwica: 'download_returns', wybory: { download_returns: 'Pobieraj zwroty' } },
       { nazwa: 'Statusy zamówień', tab: 'account_modal_statuses', kotwica: 'orders_status_link', wybory: Object.assign({ orders_status_link: 'Tak' }, Object.fromEntries(Object.entries(STATUSY).map(([id, t]) => ['orders_status_link_data_' + id, t]))) },
@@ -757,6 +763,21 @@
     const pane = document.getElementById(sk.tab); if (!pane) return;
     const sel = Object.keys(sk.wybory || {}).map(id => pane.querySelector('[id="' + id + '"]')).filter(Boolean);
     await czekajNa(() => sel.every(el => sensowne(el).length), t);
+  }
+  // pole bez pewnego id – szukane po widocznej etykiecie (label „for”, label wokół, albo komórka obok)
+  function polePoEtykiecie(pane, tekst, typ) {
+    const et = norm(tekst), sel = typ === 'check' ? 'input[type=checkbox]' : 'input:not([type=hidden]), select, textarea';
+    const lab = [...pane.querySelectorAll('label')].find(l => norm(l.textContent).includes(et));
+    if (lab) {
+      const f = lab.getAttribute('for');
+      const el = (f && (pane.querySelector('[id="' + f + '"]') || document.getElementById(f))) || lab.querySelector(sel)
+        || (lab.previousElementSibling && lab.previousElementSibling.matches && lab.previousElementSibling.matches(sel) ? lab.previousElementSibling : null)
+        || (lab.parentElement && lab.parentElement.querySelector(sel));
+      if (el) return el;
+    }
+    const cel = [...pane.querySelectorAll('span, div, td, p')].filter(e => !e.querySelector(sel)).find(e => norm(e.textContent).trim() === et);
+    if (cel) { let p = cel; for (let i = 0; i < 4 && p; i++, p = p.parentElement) { const el = p.querySelector(sel); if (el) return el; } }
+    return null;
   }
   function sekcjaWStronie(sk, sprawdz) {
     const pane = document.getElementById(sk.tab); if (!pane) return { bledy: ['brak zakładki ' + sk.tab], zle: [] };
@@ -772,6 +793,14 @@
       const el = q(id); if (!el) { bledy.push('brak ' + id); continue; }
       if (sprawdz) { const a = norm(el.value).replace(/,/g, '.'), b = norm(v).replace(/,/g, '.'); if (a !== b && parseFloat(a) !== parseFloat(b)) zle.push(id + '=„' + String(el.value).slice(0, 30) + '”'); }
       else { el.value = v; const j = $j(); if (j) j(el).trigger('input').trigger('change').trigger('keyup'); else zmien(el); }
+    }
+    for (const [tekst, v] of Object.entries(sk.checkiEt || {})) {
+      const modal = [...document.querySelectorAll('.modal')].find(m => m.offsetParent) || document;
+      const el = polePoEtykiecie(pane, tekst, 'check') || polePoEtykiecie(modal, tekst, 'check');
+      if (!el) { if (!sprawdz) bledy.push('nie znalazłem „' + tekst + '”'); continue; }
+      // sprawdzenie nieblokujące – tylko ostrzeżenie w logu, nie wywala kroku
+      if (sprawdz) { if (el.checked !== v) bledy.push('„' + tekst + '”=' + (el.checked ? 'zaznaczone' : 'odznaczone')); }
+      else if (el.checked !== v) { el.click(); if (el.checked !== v) { el.checked = v; } zmien(el); }
     }
     return { bledy, zle };
   }
