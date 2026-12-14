@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.12.13-2
+// @version      2026.12.14-1
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -117,13 +117,20 @@
   const stanMin = () => { const v = parseInt(lsGet(L_STAN_MIN)); return (!isNaN(v) && v >= 0) ? v : 1; };
 
   // FINALNE wystawiane grupami tagów – każda grupa ma swój cennik wysyłki (szukany po ostatnim słowie nazwy cennika).
-  // Kolejność: najpierw cała grupa DUŻE, potem KURIER, potem PACZKOMAT. Inne tagi (np. MULTIPACZKA) nie są brane.
+  // Kolejność: najpierw cała grupa DUŻE, potem KURIER, potem PACZKOMAT – i to jest ważne: produkt, który ma tag
+  // paczkomatowy ORAZ ograniczenie (np. LOG:CZ-BEZ-AUTOMATU), złapie się już w KURIER, czyli bezpieczniej.
+  // Dokładniejsze przypadki dobiera potem Allegro Hub na wystawionych ofertach.
+  // LOG:INTL-NO celowo NIE jest w żadnej grupie – to flaga „bez zagranicy”, nie gabaryt (osobny cennik PL-only albo wyłączenie rynków CZ/SK/HU).
   // STARE TAGI (z poprzedniego nazewnictwa) idą razem z nowymi: KURIER → KURIER, PUNKT-KURIER → KURIER, PACZKOMAT-PUNKT-KURIER → PACZKOMAT.
   // Tagu, którego w danym katalogu nie ma, skrypt nie wymaga – bierze te, które są (stop tylko gdy nie ma ŻADNEGO z grupy).
   // Domyślne grupy – używane, dopóki nie ustawisz własnych w ⚙️ Kroki → 🏷 Grupy tagów.
   const GRUPY_DOMYSLNE = [
     { nazwa: 'DUŻE',      tagi: ['LOG:GABARYT', 'LOG:PALETA'],                          cennik: 'DUZE' },
-    { nazwa: 'KURIER',    tagi: ['LOG:KURIER-NST', 'LOG:KURIER-STD', 'KURIER', 'PUNKT-KURIER'], cennik: 'KURIER' },
+    { nazwa: 'KURIER',    tagi: ['LOG:KURIER-NST', 'LOG:KURIER-STD', 'LOG:MULTIPACZKA', 'LOG:PL-TYLKO-DPD',
+                                 'LOG:CZ-BEZ-AUTOMATU', 'LOG:SK-BEZ-AUTOMATU', 'LOG:HU-BEZ-AUTOMATU',
+                                 'LOG:CZ-TYLKO-DPD', 'LOG:SK-TYLKO-DPD', 'LOG:HU-TYLKO-DPD',
+                                 'LOG:CZ-TYLKO-KURIER', 'LOG:SK-TYLKO-KURIER', 'LOG:HU-TYLKO-KURIER',
+                                 'KURIER', 'PUNKT-KURIER'],                   cennik: 'KURIER' },
     { nazwa: 'PACZKOMAT', tagi: ['LOG:PACZKOMAT-A', 'LOG:PACZKOMAT-B', 'LOG:PACZKOMAT-C', 'PACZKOMAT-PUNKT-KURIER'], cennik: 'PACZKOMAT' }
   ];
   const L_GRUPY = 'autoGrupyTagow';     // własne mapowanie tag → cennik (⚙️ Kroki → 🏷 Grupy tagów)
