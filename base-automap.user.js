@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.12.14-1
+// @version      2026.12.15-1
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -300,7 +300,8 @@
   const spis = () => new Set(lsJson(L_SPIS).map(String));
   const dodajDoSpisu = ids => { const s = spis(); ids.forEach(i => s.add(String(i))); lsSet(L_SPIS, JSON.stringify([...s])); };
   // tryb „🔁 bez oferty”: każdy produkt bierzemy w danym katalogu najwyżej RAZ (potem pomijamy – koniec pętli z błędnymi/niedopasowanymi)
-  const kluczBezOferty = kat => 'autoSpisBezOferty_' + kat;
+  // spis „bez oferty” osobno dla każdego procesu – przeróbki zostają na starym kluczu, FINALNE mają swój
+  const kluczBezOferty = kat => 'autoSpisBezOferty_' + (procesKlucz() === 'przerobki' ? '' : procesKlucz() + '_') + kat;
   const spisBezOferty = kat => new Set(lsJson(kluczBezOferty(kat)).map(String));
   // licznik POPRAWNIE wystawionych ofert na konto (osobno przeróbki / finalne) – stop przy limicie (Allegro ma 20k, problemy od ~15k)
   const L_DOBRE_KONTO = 'autoDobreKonto', L_LIMIT_DOBRYCH = 'autoLimitDobrych';
@@ -676,7 +677,7 @@
     location.reload();
   }, 'Który proces: PRZERÓBKI czy FINALNE (każdy ma swoje kroki i swój spis wysłanych)');
   bTel = btn('📱', '#455a64', () => pokazTelefon(), 'Powiadomienia i sterowanie z telefonu');
-  const bKroki = btn('⚙️ Kroki' + (oryginalne() ? ' · 🆕 ORYGINALNE' : '') + (stanMin() !== 1 ? ' · 📦 Stan ≥ ' + stanMin() : '') + (procesKlucz() === 'przerobki' && lsGet('autoBezOferty') === '1' ? ' · 🔁 bez oferty' : '') + (lsGet('autoTylkoZEan') === '1' ? ' · 🏷 z EAN' : '') + (wykluczenia() ? ' · 🚫 bez błędnych' : '') + (lsGet('autoIgnorujBledy') === '1' ? ' · 🙈 mimo błędów' : ''), '#5d4037', () => pokazKroki(), 'Wybierz, które parametry ma robić (profile: ERO, PRZEMYSŁOWA…)');
+  const bKroki = btn('⚙️ Kroki' + (oryginalne() ? ' · 🆕 ORYGINALNE' : '') + (stanMin() !== 1 ? ' · 📦 Stan ≥ ' + stanMin() : '') + (lsGet('autoBezOferty') === '1' ? ' · 🔁 bez oferty' : '') + (lsGet('autoTylkoZEan') === '1' ? ' · 🏷 z EAN' : '') + (wykluczenia() ? ' · 🚫 bez błędnych' : '') + (lsGet('autoIgnorujBledy') === '1' ? ' · 🙈 mimo błędów' : ''), '#5d4037', () => pokazKroki(), 'Wybierz, które parametry ma robić (profile: ERO, PRZEMYSŁOWA…)');
   const bLive = btn('📺', '#0277bd', pokazLive, 'Podgląd na żywo: co skrypt robi teraz, kroki, czasy i log (ze wszystkich kart)');
   const bKolejka = btn('🗂', '#00695c', () => pokazKolejke(), 'Kolejka katalogów: bot sam przechodzi z katalogu na katalog');
   panelUI.append(bProces, bKroki, bTryb, bRozmiar, bSpis, bRaport, bStaty, bLive, bTel, bKolejka);
@@ -750,12 +751,12 @@
       <div id="kr-lista"></div>
       <div style="background:#263445;border-radius:8px;padding:10px;margin-top:12px">
         <div style="font-weight:bold;margin-bottom:6px">🔎 Filtry katalogu (przy braniu paczki)</div>
-        <div style="font-size:12.5px;opacity:.85;margin-bottom:8px">Zawsze: <b>Stan ≥ <input id="kr-stanmin" type="number" min="0" step="1" value="${stanMin()}" style="width:64px;background:#0f1720;color:#fff;border:1px solid #37474f;border-radius:5px;padding:1px 4px;font:bold 12.5px sans-serif"></b>${procesKlucz() === 'finalne' ? (oryginalne() ? ' (ORYGINALNE – bez Marketplace (oferta))' : ' i Marketplace (oferta) zawiera dowolne konto') : ''}.
+        <div style="font-size:12.5px;opacity:.85;margin-bottom:8px">Zawsze: <b>Stan ≥ <input id="kr-stanmin" type="number" min="0" step="1" value="${stanMin()}" style="width:64px;background:#0f1720;color:#fff;border:1px solid #37474f;border-radius:5px;padding:1px 4px;font:bold 12.5px sans-serif"></b>${procesKlucz() === 'finalne' ? (lsGet('autoBezOferty') === '1' ? ' i Marketplace (oferta) NIE zawiera dowolnego konta' : oryginalne() ? ' (ORYGINALNE – bez Marketplace (oferta))' : ' i Marketplace (oferta) zawiera dowolne konto') : ''}.
           <div style="opacity:.75;margin-top:3px">Ile minimum sztuk musi mieć produkt, żeby wszedł do paczki (1 = jak dotąd). Działa w obu procesach i w ORYGINALNYCH – np. 3, żeby nie brać końcówek z hurtowni.</div></div>
         ${procesKlucz() === 'finalne' ? `<label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="kr-oryg" ${lsGet(L_ORYG) === '1' ? 'checked' : ''} style="margin-top:3px">
           <span><b>🆕 ORYGINALNE</b> (tylko FINALNE) – produkty bez przeróbki: filtr to <i>sam Stan ≥ ${stanMin()}</i>, bez „Marketplace (oferta) zawiera dowolne konto”. Reszta jak w finalnych: tagi grup (🏷 ${GRUPY_FINALNE.map(g => g.nazwa).join(' / ')}) i ich cennik wysyłki, szablon UNIWERSALNY, Wyrób medyczny = nie, Stan = Nowy. Spis 📋 wspólny z finalnymi, więc nic nie poleci dwa razy.</span></label>` : ''}
         <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="kr-bezoferty" ${lsGet('autoBezOferty') === '1' ? 'checked' : ''} style="margin-top:3px">
-          <span><b>PRZERÓBKI: Marketplace (oferta) NIE zawiera dowolnego konta</b> – bierze tylko produkty bez oferty, także te ze spisu (np. paczka, która się nie wystawiła). Każdy produkt najwyżej raz na katalog – błędne i niedopasowane nie wracają w kółko. Po naprawie odznacz.</span></label>
+          <span><b>🔁 Marketplace (oferta) NIE zawiera dowolnego konta</b> (obie: przeróbki i finalne) – bierze tylko produkty bez oferty, także te ze spisu (np. paczka, która się nie wystawiła). W FINALNYCH podmienia „zawiera dowolne konto” na „nie zawiera”, więc leci tylko to, czego nigdzie nie ma. Każdy produkt najwyżej raz na katalog (spis liczony osobno dla przeróbek i finalnych) – błędne i niedopasowane nie wracają w kółko. Po naprawie odznacz.</span></label>
         <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:8px"><input type="checkbox" id="kr-zean" ${lsGet('autoTylkoZEan') === '1' ? 'checked' : ''} style="margin-top:3px">
           <span><b>Tylko produkty z EAN</b> (obie: przeróbki i finalne) – filtr zaawansowany: EAN · wartość nie pusta. Dla hurtowni, gdzie nie wszystkie produkty mają EAN.</span></label>
         <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:8px"><input type="checkbox" id="kr-wykl" ${wykluczenia() ? 'checked' : ''} style="margin-top:3px">
@@ -4197,8 +4198,10 @@
     const bazowe = filtryProcesu();                  // ORYGINALNE: sam Stan ≥ 1 (bez Marketplace (oferta))
     let filtry = grupa ? bazowe.map(g => g.concat([{ field: 'filter_tags', op: '=', tagi: grupa.tagi }])) : bazowe;
     // przeróbki „tylko bez oferty”: Marketplace (oferta) NIE zawiera dowolnego konta – bierze też to, co jest w spisie (np. paczki, które się nie wystawiły)
-    const bezOferty = procesKlucz() === 'przerobki' && lsGet('autoBezOferty') === '1';
-    if (bezOferty) filtry = filtry.map(g => g.concat([{ field: 'link_marketplace', op: 'NOT LIKE', val: 'any_marketplace_account' }]));
+    const bezOferty = lsGet('autoBezOferty') === '1';
+    // FINALNE mają w filtrze bazowym „Marketplace (oferta) zawiera dowolne konto” – podmieniamy je na „nie zawiera”,
+    // bo oba naraz dałyby pustą listę. PRZERÓBKI i ORYGINALNE nie mają tego pola, więc po prostu je dokładamy.
+    if (bezOferty) filtry = filtry.map(g => g.filter(f => f.field !== 'link_marketplace').concat([{ field: 'link_marketplace', op: 'NOT LIKE', val: 'any_marketplace_account' }]));
     // opcjonalnie: tylko produkty z EAN (EAN · wartość nie pusta) – kod pola i operatora szukany na stronie
     const zEan = lsGet('autoTylkoZEan') === '1';
     if (zEan) filtry = filtry.map(g => g.concat([{ field: 'ean', op: 'NOT_EMPTY', niepuste: true }]));
@@ -4212,7 +4215,7 @@
       ]));
     }
     if (await czekajNa(() => wierszeProduktow().length > 0, 60000) && !stop()) {
-      status('ustawiam filtry: ' + PROCES.nazwa + (oryginalne() ? ' ORYGINALNE' : '') + (stanMin() !== 1 ? ' · Stan ≥ ' + stanMin() : '') + (grupa ? ' · grupa ' + grupa.nazwa + ' (' + grupa.tagi.join(', ') + ')' : '') + (zEan ? ' · tylko z EAN' : '') + (bezBlednych ? ' · bez błędnych i ' + tagWykl() : '') + '…');
+      status('ustawiam filtry: ' + PROCES.nazwa + (oryginalne() ? ' ORYGINALNE' : '') + (stanMin() !== 1 ? ' · Stan ≥ ' + stanMin() : '') + (grupa ? ' · grupa ' + grupa.nazwa + ' (' + grupa.tagi.join(', ') + ')' : '') + (bezOferty ? ' · 🔁 bez oferty' : '') + (zEan ? ' · tylko z EAN' : '') + (bezBlednych ? ' · bez błędnych i ' + tagWykl() : '') + '…');
       const pierwszy = wierszeProduktow()[0]?.id;
       let r = await bazaBase('ustawFiltry', { filtry, rozmiar }, 180000);
       if ((r.blad || !r.wynik || !r.wynik.ok) && !(r.wynik && r.wynik.brakTagow)) {   // Base czasem nie doczytał jeszcze list filtrów – druga próba
