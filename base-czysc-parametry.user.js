@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base CZYSZCZENIE PARAMETRÓW – zostaw tylko wagę
-// @version      2026.12.15-1
+// @version      2026.12.15-2
 // @description  Leci po wszystkich katalogach Base i w Parametrach Allegro kasuje wszystkie reguły poza wagą. Ma tryb podglądu.
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
@@ -12,7 +12,11 @@
 //
 // Panel „🧹 Czyszczenie parametrów” (prawy GÓRNY róg Base).
 //  🔍 Podgląd – przechodzi po wszystkich katalogach i tylko WYPISUJE, co by usunął. Nic nie kasuje.
-//  🧹 Kasuj   – to samo, ale usuwa. Zostaje tylko reguła, której nazwa pasuje do wzorca (domyślnie „waga”).
+//  🧹 Kasuj   – to samo, ale usuwa.
+//
+// ZOSTAJĄ dokładnie dwie reguły, reszta leci:
+//  • „Waga produktu z opakowaniem jednostkowym” ← Wstaw wagę (z mnożnikiem)
+//  • „EAN” ← Wstaw SKU      (UWAGA: EAN z inną regułą, np. „Wstaw EAN”, zostanie usunięty)
 //  ⏸ / ⏹      – pauza i stop; stan siedzi w localStorage, więc po odświeżeniu rusza od miejsca, gdzie stanął.
 //
 // WAŻNE: na czas czyszczenia zatrzymaj AutoMap (on też pracuje na stronie parametrów i kasuje mapowanie EAN).
@@ -38,7 +42,8 @@
   const naStronie = p => location.pathname.startsWith(p);
   const idz = u => { location.href = u; };
   const adresParam = id => '/allegro_link_parameters.php?storage=' + encodeURIComponent('db|' + id);
-  const wzorZostaw = () => { try { return new RegExp(localStorage.getItem(L_WZOR) || 'waga', 'i'); } catch { return /waga/i; } };
+  const wzorWaga = () => { try { return new RegExp(localStorage.getItem(L_WZOR) || 'waga', 'i'); } catch { return /waga/i; } };
+  const toEAN = n => /^(EAN|GTIN)(\s*\((GTIN|EAN)\))?$/i.test(n);
 
   /* ---------------- log (przeżywa odświeżenia) ---------------- */
   const logLista = () => { try { return JSON.parse(localStorage.getItem(L_LOG) || '[]'); } catch { return []; } };
@@ -96,14 +101,21 @@
     await czekajNa(() => wiersze().length, 15000);     // wiersze dochodzą chwilę po przycisku
     await czekaj(1500);
 
-    const doKasacji = () => wiersze().filter(r => { const n = nazwaParam(r); return n && !wzorZostaw().test(n); });
+    // ZOSTAJE: waga (dowolna reguła) oraz EAN/GTIN, ale TYLKO z regułą wstawiającą SKU
+    const zostaje = r => {
+      const n = nazwaParam(r);
+      if (!n) return true;                                   // pusty wiersz – nie ruszamy
+      if (wzorWaga().test(n)) return true;
+      if (toEAN(n) && /\bSKU\b/i.test(regulaParam(r))) return true;
+      return false;
+    };
+    const doKasacji = () => wiersze().filter(r => !zostaje(r));
     const wszystkie = wiersze().map(r => nazwaParam(r));
     const start = doKasacji().length;
 
     if (!kasuj) {
       wiersze().forEach(r => {
-        const n = nazwaParam(r);
-        dopisz('   ' + (wzorZostaw().test(n) ? 'zostaje  ' : 'DO KASACJI') + ' · ' + n + '  ←  ' + regulaParam(r));
+        dopisz('   ' + (zostaje(r) ? 'zostaje   ' : 'DO KASACJI') + ' · ' + nazwaParam(r) + '  ←  ' + regulaParam(r));
       });
       return { wszystkie: wszystkie.length, doKasacji: start, usuniete: 0 };
     }
@@ -187,8 +199,10 @@
     const wzor = localStorage.getItem(L_WZOR) || 'waga';
     if (tryb === 'kasuj' && !confirm(
       'KASOWANIE we WSZYSTKICH katalogach Base.\n\n' +
-      'Zostaną tylko reguły, których nazwa pasuje do: „' + wzor + '”.\n' +
-      'Cała reszta (Stan, Dostawa z Polski, SKU, EAN, ISBN, ISSN…) zostanie usunięta.\n\n' +
+      'ZOSTAJĄ tylko:\n' +
+      '  • „' + wzor + '” (waga) – dowolna reguła\n' +
+      '  • EAN ← Wstaw SKU\n\n' +
+      'Cała reszta (Stan, Dostawa z Polski, SKU, EAN←Wstaw EAN, ISBN, ISSN…) zostanie usunięta.\n\n' +
       'Zrobiłeś najpierw Podgląd? Ruszamy?')) return;
     localStorage.setItem(L_LOG, '[]');
     pisz({ tryb, i: 0, lista: null, suma: { usuniete: 0, doKasacji: 0, bledy: [] }, start: Date.now() });
@@ -213,7 +227,7 @@
     box.innerHTML =
       '<div style="font-weight:700;margin-bottom:5px">🧹 Czyszczenie parametrów' + post + '</div>' +
       (automap ? '<div style="background:#5d1a1a;padding:5px 7px;border-radius:5px;margin-bottom:6px">⚠️ AutoMap jest w cyklu (' + automap + ') – zatrzymaj go, zanim ruszysz.</div>' : '') +
-      '<div style="margin-bottom:6px;opacity:.8">zostaje wzorzec: <input id="czp-wzor" value="' +
+      '<div style="margin-bottom:6px;opacity:.8">zostaje: <b>EAN ← Wstaw SKU</b> + wzorzec wagi: <input id="czp-wzor" value="' +
         (localStorage.getItem(L_WZOR) || 'waga').replace(/"/g, '&quot;') +
         '" style="width:120px;background:#0c0f12;color:#e8eaed;border:1px solid #39414a;border-radius:4px;padding:2px 5px"></div>' +
       '<div>' +
