@@ -1,6 +1,7 @@
 // ==UserScript==
 // @name         Base CZYSZCZENIE PARAMETRÓW – zostaw tylko wagę
-// @version      2026.12.15-2
+// @namespace    base-skrypty-marcel
+// @version      2026.12.15-3
 // @description  Leci po wszystkich katalogach Base i w Parametrach Allegro kasuje wszystkie reguły poza wagą. Ma tryb podglądu.
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
