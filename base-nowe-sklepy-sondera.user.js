@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.10
+// @version      1.11
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -606,6 +606,17 @@
     };
     o.querySelector('#n-prop').onclick = () => {
       const nowe = parsujSklepy(o.querySelector('#n-s').value), wpisane = {};
+      // komplet wpisany ręcznie (Sklep PRZE-nr mnożnik zdjęcie) – linia po linii, bez scalania po nazwie sklepu,
+      // żeby do jednego sklepu dało się dać kilka katalogów
+      if (nowe.length && ![...o.querySelectorAll('.n-ist:checked')].length && nowe.every(x => +x.mnoznik > 0 && zOk(x.zdjecie))) {
+        const hist = historia();
+        let nr = hist.filter(x => nn(x.hurtownia) === nn(hSel.value)).reduce((m, x) => Math.max(m, +x.nr || 0), 0);
+        for (const x of nowe) if (+x.nr > nr) nr = +x.nr;
+        wiersze = nowe.map(x => ({ sklep: x.sklep, nr: x.nr != null ? +x.nr : ++nr, mnoznik: (+x.mnoznik).toFixed(2), zdjecie: zN(x.zdjecie), czas: '', wpisane: true }));
+        wiersze.forEach(w => { const j = hist.find(x => tenWpis(x, hSel.value, w.sklep, w.nr)); if (j && j.nazwa) w.nazwa = j.nazwa; });
+        const czas = o.querySelector('#n-czas').value; wiersze.forEach(w => { w.czas = czas; });
+        return rysuj();
+      }
       for (const x of nowe) { const { sklep, ...r } = x; if (Object.keys(r).length) wpisane[nn(sklep)] = r; }
       const s = [...new Map([...[...o.querySelectorAll('.n-ist:checked')].map(c => idSklep(c.value)), ...nowe.map(x => x.sklep)].map(x => [nn(x), x])).values()];
       if (!s.length) return alert('Zaznacz sklepy albo wpisz nowe konta Allegro');
