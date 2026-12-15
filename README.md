@@ -11,6 +11,7 @@ Otwórz link, Tampermonkey pokaże okno instalacji → **Zainstaluj** / **Aktual
 - Nowe sklepy: https://raw.githubusercontent.com/7rp4gcww55-max/base-skrypty/main/base-nowe-sklepy.user.js
 - Nowe sklepy SONDERA (osobna baza, nazwy ze wzoru, partia po 5 katalogów): https://raw.githubusercontent.com/7rp4gcww55-max/base-skrypty/main/base-nowe-sklepy-sondera.user.js
 - Eksport katalogu paczkami po 10k (CSV ID-NAZWA-EAN-SKU): https://raw.githubusercontent.com/7rp4gcww55-max/base-skrypty/main/base-eksport-katalogu.user.js
+- Czyszczenie parametrów Allegro (zostaw tylko wagę, wszystkie katalogi): https://raw.githubusercontent.com/7rp4gcww55-max/base-skrypty/main/base-czysc-parametry.user.js
 
 ## Narzędzia w przeglądarce
 
