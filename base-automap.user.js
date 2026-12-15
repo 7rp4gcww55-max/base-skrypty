@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.12.15-2
+// @version      2026.12.15-3
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -1730,6 +1730,18 @@
       // ID produktów z katalogu, które są w tym wystawianiu
       async idsProduktow() { return { ids: (await produkty()).map(it => String(it.uniqueId || '').split('_')[1]).filter(Boolean) }; },
 
+      // ile produktów w paczce NIE MA danego parametru (np. Stanu) – tak wyglądają NIEDOPASOWANE:
+      // bez dopasowanej kategorii Base nie pokazuje żadnych parametrów kategorii
+      async bezParametru({ nazwa }) {
+        const items = await produkty();
+        let n = 0;
+        for (const it of items) {
+          const pl = it.siteItems && it.siteItems.pl;
+          if (!pl || !znajdzParam(pl, nazwa)) n++;
+        }
+        return { n, wszystkie: items.length };
+      },
+
       // ustaw wartość z listy (np. Stan = Nowy, Wyrób medyczny = nie) we wszystkich produktach, które mają ten parametr
       async ustawListe({ nazwa, tekst }) {
         const items = await produkty();
@@ -2307,37 +2319,56 @@
     await czekaj(500);
   }
 
+  // Akcja z paska (np. „Usuń niedopasowane”). Base potrafi przeładować stronę w trakcie operacji –
+  // wtedy skrypt ginie w połowie, dlatego krok jest odhaczany DOPIERO po sprawdzeniu, że akcja naprawdę zadziałała.
+  // Licznik prób siedzi w sessionStorage, więc przeżywa przeładowanie i nie da się zapętlić.
+  const PROBY_AKCJI = 3;
   async function zrobAkcje(k) {
-    const sel = document.getElementById('massive_action');
-    const run = document.getElementById('run_massive_action_button');
-    if (!sel || !run) return 'brak paska akcji';
-    if (![...sel.options].some(o => o.value === k.wartosc)) return 'brak akcji';
     const K_PRZED = 'am_' + LID + '_przedNiedop', K_PO = 'am_' + LID + '_poNiedop';
-    if (k.wartosc === 'remove_mismatched' && await mostOk()) {
-      const r = await bazaBase('test', {}, 20000);
-      if (r.wynik) sessionStorage.setItem(K_PRZED, String(r.wynik.n));
-      // zapamiętaj ID wszystkich produktów PRZED usunięciem (niedopasowane też trafią do spisu)
-      const ri = await bazaBase('idsProduktow', {}, 30000);
-      if (ri.wynik && ri.wynik.ids) {
-        sessionStorage.setItem('am_' + LID + '_idsPrzed', JSON.stringify(ri.wynik.ids));   // tylko PAMIĘĆ paczki – na listę 📋 dopiero przy kliknięciu WYSTAW
-        try { const oc = JSON.parse(localStorage.getItem(L_OCZEKUJACA) || 'null'); if (oc) { oc.wczytane = ri.wynik.ids.map(String); localStorage.setItem(L_OCZEKUJACA, JSON.stringify(oc)); } } catch {}
+    const K_PROBA = 'am_' + LID + '_akcjaProba_' + k.wartosc;
+    for (;;) {
+      const sel = document.getElementById('massive_action');
+      const run = document.getElementById('run_massive_action_button');
+      if (!sel || !run) return 'brak paska akcji';
+      if (![...sel.options].some(o => o.value === k.wartosc)) return 'brak akcji';
+      const proba = (parseInt(sessionStorage.getItem(K_PROBA)) || 0) + 1;
+      sessionStorage.setItem(K_PROBA, String(proba));
+      if (k.wartosc === 'remove_mismatched' && await mostOk()) {
+        const r = await bazaBase('test', {}, 20000);
+        if (r.wynik) sessionStorage.setItem(K_PRZED, String(r.wynik.n));
+        // zapamiętaj ID wszystkich produktów PRZED usunięciem (niedopasowane też trafią do spisu)
+        const ri = await bazaBase('idsProduktow', {}, 30000);
+        if (ri.wynik && ri.wynik.ids) {
+          sessionStorage.setItem('am_' + LID + '_idsPrzed', JSON.stringify(ri.wynik.ids));   // tylko PAMIĘĆ paczki – na listę 📋 dopiero przy kliknięciu WYSTAW
+          try { const oc = JSON.parse(localStorage.getItem(L_OCZEKUJACA) || 'null'); if (oc) { oc.wczytane = ri.wynik.ids.map(String); localStorage.setItem(L_OCZEKUJACA, JSON.stringify(oc)); } } catch {}
+        }
       }
-    }
-    ustawSelect(sel, k.wartosc);
-    await czekaj(500);
-    dodaj(K_DONE, k.nazwa);
-    run.click();
-    status(k.nazwa + ' – czekam…');
-    await czekaj(2000);
-    await czekajNaOperacje(k.nazwa);
-    await czekajNa(listaZaladowana, 60000);
-    await czekaj(2000);
-    if (k.wartosc === 'remove_mismatched' && await mostOk()) {
+      ustawSelect(sel, k.wartosc);
+      await czekaj(500);
+      if (proba >= PROBY_AKCJI) dodaj(K_DONE, k.nazwa);   // ostatnia próba – po ewentualnym przeładowaniu już nie powtarzaj
+      run.click();
+      status(k.nazwa + ' – czekam…' + (proba > 1 ? ' (próba ' + proba + '/' + PROBY_AKCJI + ')' : ''));
+      await czekaj(2000);
+      await czekajNaOperacje(k.nazwa);
+      await czekajNa(listaZaladowana, 60000);
+      await czekaj(2000);
+      if (k.wartosc !== 'remove_mismatched' || !await mostOk()) { sessionStorage.removeItem(K_PROBA); return 'ok'; }
       const r = await bazaBase('test', {}, 20000);
       if (r.wynik) { sessionStorage.setItem(K_PO, String(r.wynik.n)); sessionStorage.setItem('am_' + LID + '_ileProduktow', String(r.wynik.n)); }
       status('niedopasowane usunięte: ' + ((+sessionStorage.getItem(K_PRZED) || 0) - (r.wynik ? r.wynik.n : 0)) + ', zostało: ' + (r.wynik ? r.wynik.n : '?'));
+      // SPRAWDZENIE: niedopasowany produkt nie ma dopasowanej kategorii, więc nie ma też parametru Stan.
+      // Jeśli takie zostały w paczce, akcja się nie wykonała (np. Base przeładował stronę w trakcie) – powtórz.
+      const b = await bazaBase('bezParametru', { nazwa: 'Stan' }, 60000);
+      const zostalo = (b.wynik && typeof b.wynik.n === 'number') ? b.wynik.n : 0;
+      if (!zostalo) { sessionStorage.removeItem(K_PROBA); return 'ok'; }
+      if (proba >= PROBY_AKCJI) {
+        sessionStorage.removeItem(K_PROBA);
+        return 'niedopasowane nadal w paczce (' + zostalo + ' z ' + b.wynik.wszystkie + ') po ' + PROBY_AKCJI + ' próbach';
+      }
+      status('⚠️ niedopasowane nie zniknęły (' + zostalo + ' z ' + b.wynik.wszystkie + ') – klikam akcję jeszcze raz, próba ' + (proba + 1) + '/' + PROBY_AKCJI);
+      powiadom('↻ Usuń niedopasowane – powtarzam', zostalo + ' z ' + b.wynik.wszystkie + ' produktów nadal bez dopasowania (Base przeładował stronę w trakcie?).\nPróba ' + (proba + 1) + '/' + PROBY_AKCJI + ' · ' + PROCES.nazwa, { priorytet: 3, tagi: ['repeat'] });
+      await czekaj(2000);
     }
-    return 'ok';
   }
 
   async function dodajRegule(wartosc) {
@@ -3512,22 +3543,16 @@
       if (r.blad || !r.wynik) return zablokuj('nie udało się sprawdzić (' + (r.blad || 'brak odpowiedzi') + ')');
       wyniki = r.wynik.wynik; n = r.wynik.n;
     }
-    // „brak pola” = ŻADEN produkt w paczce nie ma tego parametru (np. Stan daje szablon oferty).
-    // Kroki pomijają to bez zatrzymywania, więc kontrola też nie może tego liczyć jako braku –
-    // powtarzanie kroku i tak nie stworzy pola, a blokowało FULL AUTO na każdej paczce.
-    const bezPola = wyniki.filter(w => w.pola === 0 && n > 0);
-    const braki = wyniki.filter(w => w.pola > 0 && w.zle > 0).concat(brakiMap);
-    if (bezPola.length) {
-      const nazwy = bezPola.map(w => w.nazwa).join(', ');
-      status('ℹ️ ' + nazwy + ': żaden z ' + n + ' produktów nie ma tego pola – nie ma czego poprawiać, nie blokuję');
-      powiadom('ℹ️ Brak pola w paczce: ' + nazwy,
-        'Żaden z ' + n + ' produktów nie ma tego parametru – prawdopodobnie ustawia go szablon oferty.\nWystawiam dalej. Jeśli Allegro go wymaga, Base zgłosi błąd i te produkty wrócą.\n' + PROCES.nazwa,
-        { priorytet: 2, tagi: ['information_source'] });
-      await czekaj(1500);
+    // „Stan: brak pola” w całej paczce = niedopasowane nie zostały usunięte (bez kategorii nie ma parametrów).
+    // Powtarzanie kroku Stan tego nie naprawi, więc blokada od razu – bez 3 jałowych cykli po ~40 s.
+    if (wyniki.some(w => w.pola === 0 && n > 0 && w.nazwa === 'Stan')) {
+      status('🛑 Stan: żaden z ' + n + ' produktów nie ma tego pola – niedopasowane nie zostały usunięte');
+      return zablokuj('Stan: brak pola w całej paczce (' + n + ' produktów) – niedopasowane nie zostały usunięte');
     }
+    const braki = wyniki.filter(w => w.zle > 0).concat(brakiMap);
     if (!braki.length) {
       sessionStorage.removeItem(K);
-      status('obowiązkowe ✔ ' + wyniki.map(w => w.nazwa + ' ' + (w.pola ? (w.pola - w.zle) + '/' + w.pola : 'brak w paczce')).concat(mapReguly.map(x => x.nazwa.split(' ')[0] + ' zmapowana')).join(' · '));
+      status('obowiązkowe ✔ ' + wyniki.map(w => w.nazwa + ' ' + (w.pola - w.zle) + '/' + w.pola).concat(mapReguly.map(x => x.nazwa.split(' ')[0] + ' zmapowana')).join(' · '));
       await czekaj(1500);
       return 'ok';
     }
