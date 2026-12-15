@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.09
+// @version      1.10
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -104,6 +104,11 @@
   // dopóki sklep nie ma własnej nazwy (etykieta MARKA-nr), w nazwie nie ma {SKLEP} – zostaje HURT PRZE-nr MARKA
   const bezNazwySklepu = s => !s || !s.sklep || new RegExp('^(?:PRZE|' + reMarka() + ')[-\\s]*\\d+$', 'i').test(String(s.sklep).trim());
   const sklepTekst = s => bezNazwySklepu(s) ? '' : String(s.sklep).trim();
+  // jeden wpis w bazie = sklep + nr katalogu (do jednego sklepu może iść kilka katalogów)
+  const tenWpis = (x, h, sklep, nr) => nn(x.hurtownia) === nn(h) && nn(x.sklep) === nn(sklep) && (+x.nr || 0) === (+nr || 0);
+  const idWpisu = x => (+x.nr || 0) + '::' + String(x.sklep || '');
+  const idSklep = v => String(v).slice(String(v).indexOf('::') + 2);
+  const idKlucz = v => (+String(v).slice(0, String(v).indexOf('::')) || 0) + '::' + nn(idSklep(v));
   const nazwaDomyslna = (h, s) => wzorNazwy()
     .replace(/\{HURT(?:OWNIA)?\}/gi, String(h).toUpperCase())
     .replace(/\{NR\}/gi, s && s.nr != null ? s.nr : '')
@@ -507,7 +512,7 @@
     const zapiszGrupy = () => {
       const hist = historia();
       for (const g of grupy) for (const w of g.wiersze) {
-        const i = hist.findIndex(x => nn(x.sklep) === nn(w.sklep) && nn(x.hurtownia) === nn(g.hurt));
+        const i = hist.findIndex(x => tenWpis(x, g.hurt, w.sklep, w.nr));
         const e = { sklep: w.sklep, hurtownia: g.hurt, nr: +w.nr, mnoznik: +w.mnoznik, zdjecie: zN(w.zdjecie), czas: w.czas, nazwa: w.nazwa || undefined };
         if (i >= 0) { hist[i] = { ...hist[i], ...e }; if (!w.nazwa) delete hist[i].nazwa; } else hist.push(e);
       }
@@ -577,7 +582,7 @@
     };
     const istniejace = () => {
       const lista = historia().filter(x => nn(x.hurtownia) === nn(hSel.value)).sort((a, b) => (+a.nr || 0) - (+b.nr || 0));
-      o.querySelector('#n-ist').innerHTML = lista.length ? lista.map(x => `<label style="display:block"><input type="checkbox" class="n-ist" value="${esc(x.sklep)}"> ${+x.nr ? 'PRZE-' + x.nr : '(bez nr)'} ${esc(bezNazwySklepu(x) ? marka() : x.sklep)}${x.mnoznik ? ' <span style="opacity:.6">×' + (+x.mnoznik).toFixed(2) + '/' + zTxt(x.zdjecie) + '</span>' : ''}</label>`).join('') : '<span style="opacity:.6">brak</span>';
+      o.querySelector('#n-ist').innerHTML = lista.length ? lista.map(x => `<label style="display:block"><input type="checkbox" class="n-ist" value="${esc(idWpisu(x))}"> ${+x.nr ? 'PRZE-' + x.nr : '(bez nr)'} ${esc(bezNazwySklepu(x) ? marka() : x.sklep)}${x.mnoznik ? ' <span style="opacity:.6">×' + (+x.mnoznik).toFixed(2) + '/' + zTxt(x.zdjecie) + '</span>' : ''}</label>`).join('') : '<span style="opacity:.6">brak</span>';
     };
     hSel.onchange = () => { info(); istniejace(); }; info(); istniejace();
     podepnijMarke(o, () => { if (wiersze.length) rysuj(); });
@@ -593,7 +598,7 @@
           <td>${selZdjecie(w.zdjecie, (H[hSel.value] || {}).maxZdjecie, 'data-i="' + i + '" data-p="zdjecie"')}</td>
           <td><input data-i="${i}" data-p="mnoznik" value="${w.mnoznik}" style="${pole};width:70px"></td>
           <td>${selCzas(w.czas, 'data-i="' + i + '" data-p="czas"')}</td></tr>`).join('')}</table><div id="n-bledy" style="color:#ff8a87;margin-top:6px"></div>`;
-      o.querySelectorAll('#n-tab [data-i]').forEach(e => e.onchange = () => { const w = wiersze[+e.dataset.i]; const p = e.dataset.p; if (p === 'nazwa') { const v = e.value.trim(); if (!v || v === nazwaDomyslna(hSel.value, w)) delete w.nazwa; else w.nazwa = v; return rysuj(); } if (p === 'sklep') { const v = e.value.trim(); if (!v) return rysuj(); const hist = historia(); let zm = false; hist.forEach(x => { if (nn(x.hurtownia) === nn(hSel.value) && nn(x.sklep) === nn(w.sklep)) { x.sklep = v; zm = true; } }); if (zm) { pisz(L_HIST, hist); istniejace(); info(); } w.sklep = v; return rysuj(); } w[p] = p === 'mnoznik' ? e.value.replace(',', '.') : p === 'czas' ? e.value : p === 'zdjecie' ? zN(e.value) : +e.value; rysuj(); });
+      o.querySelectorAll('#n-tab [data-i]').forEach(e => e.onchange = () => { const w = wiersze[+e.dataset.i]; const p = e.dataset.p; if (p === 'nazwa') { const v = e.value.trim(); if (!v || v === nazwaDomyslna(hSel.value, w)) delete w.nazwa; else w.nazwa = v; return rysuj(); } if (p === 'sklep') { const v = e.value.trim(); if (!v) return rysuj(); const hist = historia(); let zm = false; hist.forEach(x => { if (tenWpis(x, hSel.value, w.sklep, w.nr)) { x.sklep = v; zm = true; } }); if (zm) { pisz(L_HIST, hist); istniejace(); info(); } w.sklep = v; return rysuj(); } w[p] = p === 'mnoznik' ? e.value.replace(',', '.') : p === 'czas' ? e.value : p === 'zdjecie' ? zN(e.value) : +e.value; rysuj(); });
       const b = sprawdzZasady(hSel.value, wiersze);
       o.querySelector('#n-bledy').innerHTML = b.map(esc).join('<br>');
       o.querySelector('#n-start').style.display = wiersze.length ? '' : 'none';
@@ -602,24 +607,26 @@
     o.querySelector('#n-prop').onclick = () => {
       const nowe = parsujSklepy(o.querySelector('#n-s').value), wpisane = {};
       for (const x of nowe) { const { sklep, ...r } = x; if (Object.keys(r).length) wpisane[nn(sklep)] = r; }
-      const s = [...new Map([...[...o.querySelectorAll('.n-ist:checked')].map(c => c.value), ...nowe.map(x => x.sklep)].map(x => [nn(x), x])).values()];
+      const s = [...new Map([...[...o.querySelectorAll('.n-ist:checked')].map(c => idSklep(c.value)), ...nowe.map(x => x.sklep)].map(x => [nn(x), x])).values()];
       if (!s.length) return alert('Zaznacz sklepy albo wpisz nowe konta Allegro');
       wiersze = zaproponuj(hSel.value, s, wpisane);
-      { const hist = historia(); wiersze.forEach(w => { const j = hist.find(x => nn(x.sklep) === nn(w.sklep) && nn(x.hurtownia) === nn(hSel.value)); if (j && j.nazwa) w.nazwa = j.nazwa; }); }
+      { const hist = historia(); wiersze.forEach(w => { const j = hist.find(x => tenWpis(x, hSel.value, w.sklep, w.nr)) || hist.find(x => nn(x.sklep) === nn(w.sklep) && nn(x.hurtownia) === nn(hSel.value)); if (j && j.nazwa) w.nazwa = j.nazwa; }); }
       const cz = o.querySelector('#n-czas').value; wiersze.forEach(w => { if (!w.zHistorii) w.czas = cz; });
       rysuj();
     };
     o.querySelector('#n-czas-box').addEventListener('change', e => { if (e.target.id === 'n-czas') { wiersze.forEach(w => w.czas = e.target.value); if (wiersze.length) rysuj(); } });
     o.querySelector('#n-anuluj').onclick = () => o.remove();
-    const zaznaczone = () => [...o.querySelectorAll('.n-ist:checked')].map(c => c.value);
+    const zaznaczoneId = () => [...o.querySelectorAll('.n-ist:checked')].map(c => c.value);
+    const zaznaczone = () => [...new Set(zaznaczoneId().map(idSklep))];
     o.querySelector('#n-ist-wsz').onclick = e => { e.preventDefault(); const c = [...o.querySelectorAll('.n-ist')], wsz = c.every(x => x.checked); c.forEach(x => x.checked = !wsz); };
     const poZmianie = () => { info(); istniejace(); if (wiersze.length) { const zost = new Set(historia().filter(x => nn(x.hurtownia) === nn(hSel.value)).map(x => nn(x.sklep))); wiersze = wiersze.filter(w => !w.zHistorii || zost.has(nn(w.sklep))); rysuj(); } };
     o.querySelector('#n-ist-usun').onclick = () => {
-      const z = zaznaczone(), k = hSel.value;
+      const z = zaznaczoneId(), k = hSel.value;
       if (!z.length) return alert('Zaznacz sklepy na liście „Sklepy tej hurtowni”');
-      if (!confirm('Usunąć z bazy (' + k + '):\n' + z.join('\n') + '\n\nUsuwa tylko wpis w skrypcie (nr, mnożnik, zdjęcie) – w Base nic nie rusza.')) return;
-      const zs = new Set(z.map(nn));
-      pisz(L_HIST, historia().filter(x => !(nn(x.hurtownia) === nn(k) && zs.has(nn(x.sklep)))));
+      const opisWpisu = v => { const nr = +String(v).slice(0, String(v).indexOf('::')) || 0; return (nr ? 'PRZE-' + nr + ' ' : '') + idSklep(v); };
+      if (!confirm('Usunąć z bazy (' + k + '):\n' + z.map(opisWpisu).join('\n') + '\n\nUsuwa tylko wpis w skrypcie (nr, mnożnik, zdjęcie) – w Base nic nie rusza.')) return;
+      const zs = new Set(z.map(idKlucz));
+      pisz(L_HIST, historia().filter(x => !(nn(x.hurtownia) === nn(k) && zs.has((+x.nr || 0) + '::' + nn(x.sklep)))));
       poZmianie();
     };
     o.querySelector('#n-ist-nazwa').onclick = () => {
@@ -660,7 +667,7 @@
       if (!confirm('Dopisać do bazy (' + k + '):\n' + lista.map(x => (x.nr ? 'PRZE-' + x.nr + ' ' : '') + (bezNazwySklepu(x) ? marka() : x.sklep) + '  ×' + x.mnoznik.toFixed(2) + '  zdj.' + zTxt(x.zdjecie)).join('\n'))) return;
       const hist = historia();
       for (const x of lista) {
-        const i = hist.findIndex(y => nn(y.sklep) === nn(x.sklep));
+        const i = hist.findIndex(y => tenWpis(y, k, x.sklep, x.nr));
         const e = { sklep: x.sklep, hurtownia: k, mnoznik: x.mnoznik, zdjecie: zN(x.zdjecie), ...(x.nr ? { nr: x.nr } : {}) };
         if (i >= 0) hist[i] = { ...hist[i], ...e }; else hist.push({ nr: null, ...e });
       }
@@ -673,7 +680,7 @@
     const zapiszWiersze = k => {
       const hist = historia();
       for (const w of wiersze) {
-        const i = hist.findIndex(x => nn(x.sklep) === nn(w.sklep) && nn(x.hurtownia) === nn(k));
+        const i = hist.findIndex(x => tenWpis(x, k, w.sklep, w.nr));
         const e = { sklep: w.sklep, hurtownia: k, nr: +w.nr, mnoznik: +w.mnoznik, zdjecie: zN(w.zdjecie), czas: w.czas, nazwa: w.nazwa || undefined };
         if (i >= 0) { hist[i] = { ...hist[i], ...e }; if (!w.nazwa) delete hist[i].nazwa; } else hist.push(e);
       }
