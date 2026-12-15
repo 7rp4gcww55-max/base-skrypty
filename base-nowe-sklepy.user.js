@@ -573,6 +573,12 @@
   // =====================================================================
   // SILNIK – po kolei: dla każdego kroku wszystkie sklepy, potem następny krok
   // =====================================================================
+  // JEDEN WPIS = sklep + nr katalogu. Do jednego sklepu idzie kilka katalogów, więc samo imię sklepu
+  // nie wystarcza do odnalezienia wpisu – inaczej silnik zapisuje ✔ zawsze na pierwszym i kręci się w kółko.
+  const kluczS = x => (+(x && x.nr) || 0) + '::' + nn((x && x.sklep) || '');
+  const wpisS = (z, x) => z.sklepy.find(y => kluczS(y) === kluczS(x));
+  const etykS = x => String((x && x.sklep) || '') + (x && x.nr ? ' PRZE-' + x.nr : '');
+
   function nastepny(z) {
     for (const typ of krokiZad(z)) {
       for (const s of z.sklepy) if (s.ok[typ] === undefined || s.ok[typ] === null) {
@@ -594,7 +600,7 @@
     const z = zad(); if (!z || z.pauza) return;
     const n = nastepny(z);
     if (!n) {
-      const bledy = z.sklepy.flatMap(s => krokiZad(z).filter(k => s.ok[k] && s.ok[k] !== true).map(k => s.sklep + ' – ' + OPIS[k] + ': ' + s.ok[k]));
+      const bledy = z.sklepy.flatMap(s => krokiZad(z).filter(k => s.ok[k] && s.ok[k] !== true).map(k => etykS(s) + ' – ' + OPIS[k] + ': ' + s.ok[k]));
       log('🏁 KONIEC ' + z.hurtownia + (bledy.length ? ' – z błędami:\n   ' + bledy.join('\n   ') : ' – wszystko ✔'));
       powiadom('Nowe sklepy – koniec', z.hurtownia + ': ' + (bledy.length ? bledy.length + ' błędów (zobacz log w panelu)' : 'wszystko zrobione ✔'), bledy.length ? 4 : 3);
       pisz(L_OST, { ...z, koniec: Date.now() });
@@ -604,21 +610,27 @@
     const cel = naParam ? '/allegro_link_parameters.php?storage=' + encodeURIComponent('db|' + n.s.katId)
       : n.typ === 'warunki' ? (!n.s.odswC ? '/allegro_delivery.php' : !n.s.odswP ? '/allegro_responsible_producers.php' : '/list_integrations.php') : STRONA[n.typ];
     const celSciezka = cel.split('?')[0];
-    if (!naStronie(celSciezka) || (naParam && !decodeURIComponent(location.search).includes('db|' + n.s.katId))) { log('→ ' + OPIS[n.typ] + ' ' + n.s.sklep + ': przechodzę na ' + celSciezka); idz(cel); return; }
+    if (!naStronie(celSciezka) || (naParam && !decodeURIComponent(location.search).includes('db|' + n.s.katId))) { log('→ ' + OPIS[n.typ] + ' ' + etykS(n.s) + ': przechodzę na ' + celSciezka); idz(cel); return; }
     pracuje = true; bezOkienek();
-    const z2 = zad(); const s = z2.sklepy.find(x => x.sklep === n.s.sklep);
+    const z2 = zad(); const s = wpisS(z2, n.s) || n.s;
     s.proby[n.typ] = (s.proby[n.typ] || 0) + 1; zapiszZad(z2);
-    log('▶ ' + OPIS[n.typ] + ': ' + s.sklep + (s.proby[n.typ] > 1 ? ' (próba ' + s.proby[n.typ] + ')' : ''));
+    if (s.proby[n.typ] > 10) {                       // bezpiecznik: ten sam krok w kółko = nie kręć się w nieskończoność
+      s.ok[n.typ] = 'kręciło się w kółko – przerwane po 10 próbach';
+      log('   🛑 ' + OPIS[n.typ] + ' ' + etykS(s) + ': ten sam krok 10 razy pod rząd – przerywam i idę dalej');
+      powiadom('Krok w kółko: ' + etykS(s), OPIS[n.typ] + ' – 10 prób pod rząd, przerwane', 4);
+      zapiszZad(z2); pracuje = false; setTimeout(silnik, 1500); return;
+    }
+    log('▶ ' + OPIS[n.typ] + ': ' + etykS(s) + (s.proby[n.typ] > 1 ? ' (próba ' + s.proby[n.typ] + ')' : ''));
     let w;
     try { w = await KROK[n.typ](z2, s); } catch (e) { w = 'błąd: ' + (e && e.message || e); }
     const z3 = zad(); if (!z3) { pracuje = false; return; }
-    const s3 = z3.sklepy.find(x => x.sklep === s.sklep);
+    const s3 = wpisS(z3, s);
     Object.assign(s3, { wzaId: s.wzaId || s3.wzaId, katId: s.katId || s3.katId, allegroId: s.allegroId || s3.allegroId, odswC: s.odswC || s3.odswC, odswP: s.odswP || s3.odswP });
     if (w === 'dalej') { s3.proby[n.typ]--; zapiszZad(z3); pracuje = false; setTimeout(silnik, 800); return; }
-    if (w === 'ok') { s3.ok[n.typ] = true; log('   ✔ ' + OPIS[n.typ] + ' ' + s.sklep); }
+    if (w === 'ok') { s3.ok[n.typ] = true; log('   ✔ ' + OPIS[n.typ] + ' ' + etykS(s)); }
     else if (w === 'czekaj') { s3.proby[n.typ]--; }
-    else if (w === 'ponów' && s3.proby[n.typ] < 3) log('   ↻ ponawiam: ' + s.sklep);
-    else { if (w === 'ponów') w = 'nie wyszło po 3 próbach'; s3.ok[n.typ] = String(w).slice(0, 200); log('   ❌ ' + OPIS[n.typ] + ' ' + s.sklep + ': ' + w); powiadom('Błąd: ' + s.sklep, OPIS[n.typ] + ': ' + w, 4);
+    else if (w === 'ponów' && s3.proby[n.typ] < 3) log('   ↻ ponawiam: ' + etykS(s));
+    else { if (w === 'ponów') w = 'nie wyszło po 3 próbach'; s3.ok[n.typ] = String(w).slice(0, 200); log('   ❌ ' + OPIS[n.typ] + ' ' + etykS(s) + ': ' + w); powiadom('Błąd: ' + etykS(s), OPIS[n.typ] + ': ' + w, 4);
       // bez integracji WzA / katalogu nie ma sensu robić dalszych kroków tego sklepu
       if (n.typ === 'dodajWza') s3.ok.wza = 'pominięte (brak integracji)';
       if (n.typ === 'katalog') { s3.ok.import = 'pominięte (brak katalogu)'; s3.ok.waga = 'pominięte (brak katalogu)'; } }
@@ -897,6 +909,8 @@
   // 4) katalog
   const wierszeKat = () => [...document.querySelectorAll('[id^="row-options-"]')].map(b => ({ id: b.id.replace('row-options-', ''), tr: b.closest('tr') })).filter(w => w.tr);
   const znajdzKat = nazwa => wierszeKat().find(w => [...w.tr.cells].some(td => norm(td.innerText) === norm(nazwa)));
+  const nazwaKat = w => [...w.tr.cells].map(td => td.innerText.trim())
+    .filter(t => t && !/^\d+$/.test(t)).sort((a, b) => b.length - a.length)[0] || '?';
   KROK.katalog = async (z, s) => {
     const nazwa = nazwaWza(z.hurtownia, s), h = hurtownie()[z.hurtownia];
     await czekajNa(() => wierszeKat().length && typeof W.addNewInventory === 'function', 30000);
@@ -906,7 +920,7 @@
     if (jest) { s.katId = jest.id; return 'ok'; }
     // ten sam sklep tej hurtowni pod innym nr PRZE → bierz istniejący, nie dubluj
     const podobny = wierszeKat().find(w => [...w.tr.cells].some(td => { const t = norm(td.innerText); return t.startsWith(norm(z.hurtownia + ' automatic prze')) && nn(t).endsWith(nn(s.sklep)); }));
-    if (podobny) { s.katId = podobny.id; log('   katalog pod innym nr: „' + [...podobny.tr.cells].map(td => td.innerText.trim()).find(t => nn(t).endsWith(nn(s.sklep))) + '” – biorę go'); return 'ok'; }
+    if (podobny) { s.katId = podobny.id; log('   katalog pod inną nazwą: „' + nazwaKat(podobny) + '” – biorę go, nie zakładam drugiego'); return 'ok'; }
     if (z.tylkoZnajdzKatalog) log('   nie ma katalogu „' + nazwa + '” – zakładam');
     if (s.proby.katalog > 1) return 'po zapisie nie widzę katalogu „' + nazwa + '”';
     W.addNewInventory();
@@ -964,7 +978,7 @@
     await czekaj(800);
     const b = [...document.querySelectorAll('.btn_import_start')].find(widoczny);
     if (!b && typeof W.inventoryImportStart !== 'function') return 'brak przycisku Uruchom import';
-    { const z2 = zad(); const s2 = z2.sklepy.find(x => x.sklep === s.sklep); s2.importStart = Date.now(); zapiszZad(z2); }   // zapis PRZED startem – po przeładowaniu nie odpali drugi raz
+    { const z2 = zad(); const s2 = wpisS(z2, s); s2.importStart = Date.now(); zapiszZad(z2); }   // zapis PRZED startem – po przeładowaniu nie odpali drugi raz
     log('   typ importu: ' + ot.textContent.trim());
     if (b) b.click(); else W.inventoryImportStart();
     await czekaj(5000);
