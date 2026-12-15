@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.12.15-1
+// @version      2026.12.15-2
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -3512,10 +3512,22 @@
       if (r.blad || !r.wynik) return zablokuj('nie udało się sprawdzić (' + (r.blad || 'brak odpowiedzi') + ')');
       wyniki = r.wynik.wynik; n = r.wynik.n;
     }
-    const braki = wyniki.filter(w => w.zle > 0 || (w.pola === 0 && n > 0 && w.nazwa === 'Stan')).concat(brakiMap);
+    // „brak pola” = ŻADEN produkt w paczce nie ma tego parametru (np. Stan daje szablon oferty).
+    // Kroki pomijają to bez zatrzymywania, więc kontrola też nie może tego liczyć jako braku –
+    // powtarzanie kroku i tak nie stworzy pola, a blokowało FULL AUTO na każdej paczce.
+    const bezPola = wyniki.filter(w => w.pola === 0 && n > 0);
+    const braki = wyniki.filter(w => w.pola > 0 && w.zle > 0).concat(brakiMap);
+    if (bezPola.length) {
+      const nazwy = bezPola.map(w => w.nazwa).join(', ');
+      status('ℹ️ ' + nazwy + ': żaden z ' + n + ' produktów nie ma tego pola – nie ma czego poprawiać, nie blokuję');
+      powiadom('ℹ️ Brak pola w paczce: ' + nazwy,
+        'Żaden z ' + n + ' produktów nie ma tego parametru – prawdopodobnie ustawia go szablon oferty.\nWystawiam dalej. Jeśli Allegro go wymaga, Base zgłosi błąd i te produkty wrócą.\n' + PROCES.nazwa,
+        { priorytet: 2, tagi: ['information_source'] });
+      await czekaj(1500);
+    }
     if (!braki.length) {
       sessionStorage.removeItem(K);
-      status('obowiązkowe ✔ ' + wyniki.map(w => w.nazwa + ' ' + (w.pola - w.zle) + '/' + w.pola).concat(mapReguly.map(x => x.nazwa.split(' ')[0] + ' zmapowana')).join(' · '));
+      status('obowiązkowe ✔ ' + wyniki.map(w => w.nazwa + ' ' + (w.pola ? (w.pola - w.zle) + '/' + w.pola : 'brak w paczce')).concat(mapReguly.map(x => x.nazwa.split(' ')[0] + ' zmapowana')).join(' · '));
       await czekaj(1500);
       return 'ok';
     }
