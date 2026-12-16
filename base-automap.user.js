@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base auto-mapowanie (tryb RĘCZNY / AUTO)
-// @version      2026.12.15-3
+// @version      2026.12.16-1
 // @match        https://*.baselinker.com/*
 // @match        http://*.baselinker.com/*
 // @run-at       document-idle
@@ -2323,6 +2323,7 @@
   // wtedy skrypt ginie w połowie, dlatego krok jest odhaczany DOPIERO po sprawdzeniu, że akcja naprawdę zadziałała.
   // Licznik prób siedzi w sessionStorage, więc przeżywa przeładowanie i nie da się zapętlić.
   const PROBY_AKCJI = 3;
+  const MAX_POWTOREK_KROKU = 8;    // ile razy ten sam krok może wrócić w jednej paczce, zanim uznamy to za pętlę
   async function zrobAkcje(k) {
     const K_PRZED = 'am_' + LID + '_przedNiedop', K_PO = 'am_' + LID + '_poNiedop';
     const K_PROBA = 'am_' + LID + '_akcjaProba_' + k.wartosc;
@@ -3249,13 +3250,28 @@
       }
       const k = nastepny();
       if (!k) break;
+      // bezpiecznik: gdyby krok z jakiegoś powodu nie zapisał się jako zrobiony, nie kręć się w kółko bez końca
+      {
+        const K_PETLA = 'am_' + LID + '_petla_' + k.nazwa;
+        const razy = (parseInt(sessionStorage.getItem(K_PETLA)) || 0) + 1;
+        sessionStorage.setItem(K_PETLA, String(razy));
+        if (razy > MAX_POWTOREK_KROKU) {
+          await pomin(k.nazwa, 'krok wracał ' + (razy - 1) + '× w tej paczce – pomijam, żeby nie kręcić się w kółko');
+          sessionStorage.setItem('am_' + LID + '_krytyczne', 'Krok „' + k.nazwa + '” wracał w kółko – sprawdź, czy się wykonał');
+          powiadom('🛑 Krok wraca w kółko', 'Krok „' + k.nazwa + '” powtórzył się ' + (razy - 1) + '× – pomijam go i NIE wystawiam sam.\n' + PROCES.nazwa, { priorytet: 5, tagi: ['rotating_light'] });
+          continue;
+        }
+      }
       const startKroku = Date.now();
       if (trwaOperacja()) await czekajNaOperacje();
 
       if (k.typ === 'akcja') {
         status(k.nazwa + '…');
         const w = await zrobAkcje(k);
-        if (w !== 'ok') await pomin(k.nazwa, w); else await odhacz(k.nazwa);
+        // UWAGA: krok „akcja” zapisujemy do K_DONE TUTAJ. Na liście Base często nie ma dla niego
+        // checkboxa (odhacz() pisze wtedy tylko „zrobione: …”), więc bez tego wpisu nastepny()
+        // w kółko podawałby ten sam krok.
+        if (w !== 'ok') await pomin(k.nazwa, w); else { dodaj(K_DONE, k.nazwa); await odhacz(k.nazwa); }
         zapiszCzasKroku(k.nazwa, startKroku, w === 'ok' ? '' : 'pominięty');
         // nic nie zostało do wystawienia (wszystko niedopasowane) – zapisz w spisie i raporcie, weź następną paczkę
         if (w === 'ok' && k.wartosc === 'remove_mismatched' && sessionStorage.getItem('am_' + LID + '_poNiedop') === '0') {
