@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Base NOWE SKLEPY SONDERA – osobna baza (katalogi, integracje, importy)
-// @version      1.12
+// @version      1.13
 // @match        https://*.baselinker.com/*
 // @run-at       document-idle
 // @grant        none
@@ -1259,7 +1259,8 @@
     s.wzaId = w.id;
     const N = nadawca(); if (!N) return 'brak danych nadawcy – uzupełnij 🏢 w panelu (nazwa firmy, adres, telefon, e-mail)';
     const h = hurtownie()[z.hurtownia], k = h.kurier || {};
-    const pola = Object.assign({}, N, { pickup_name: k.osoba || k.firma, pickup_company: k.firma, pickup_street: k.ulica, pickup_zipcode: k.kod, pickup_city: k.miasto, pickup_phone: telefon(k.telefon), pickup_email: k.email }, WZA_LICZBY);
+    const polaN = Object.fromEntries(NADAWCA_POLA.map(([id]) => [id, N[id]]).filter(([, v]) => v != null && v !== ''));   // z nadawcy bierzemy TYLKO pola, które istnieją w formularzu WzA – voivodeship/country to lokalizacja oferty (idzie do integracji Allegro), nie pola WzA
+    const pola = Object.assign({}, polaN, { pickup_name: k.osoba || k.firma, pickup_company: k.firma, pickup_street: k.ulica, pickup_zipcode: k.kod, pickup_city: k.miasto, pickup_phone: telefon(k.telefon), pickup_email: k.email }, WZA_LICZBY);
     const otworz = async () => { await zamknijModal(); W.openIntegrationSettings('allegrokurier', w.id); const ok = await czekajNa(() => { const e = document.getElementById('pickup_company'); return e && e.closest('form'); }, 30000); await czekaj(2000); return ok; };
     if (!await otworz()) return 'nie otworzyły się ustawienia integracji';
     const ids = [...Object.keys(pola), ...Object.keys(WZA_WYBORY), ...Object.keys(WZA_CHECK)];
